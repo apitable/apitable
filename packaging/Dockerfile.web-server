@@ -22,7 +22,9 @@ COPY packages/api-client/package.json ./packages/api-client/
 # datasheet main
 COPY packages/datasheet/package.json ./packages/datasheet/
 
-RUN pnpm install
+# canvas 2.9.1 has no musl prebuild; the base image includes its native build dependencies.
+# Reuse the matching Node headers in the base image instead of downloading them.
+RUN npm_config_nodedir=/usr/local npm_config_build_from_source=canvas pnpm install
 
 # stage builder
 FROM apitable/nodepy:16.15.0-alpine AS builder

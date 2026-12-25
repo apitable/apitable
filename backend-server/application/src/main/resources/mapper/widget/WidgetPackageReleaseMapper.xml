@@ -45,12 +45,14 @@
     <select id="selectWaitReviewWidgetList"
             resultMap="com.apitable.widget.mapper.WidgetPackageMapper.selectWidgetStoreListResultMap">
         SELECT vwp.package_id AS widgetPackageId,
-        IF(JSON_CONTAINS_PATH(vwp.i18n_name, 'one', '$."${condition.language}"'), vwp.i18n_name ->>
-        '$."${condition.language}"', vwp.i18n_name ->> '$."en-US"') AS name,
+        IF(JSON_CONTAINS_PATH(vwp.i18n_name, 'one', CONCAT('$."', #{condition.language}, '"')),
+        JSON_UNQUOTE(JSON_EXTRACT(vwp.i18n_name, CONCAT('$."', #{condition.language}, '"'))),
+        vwp.i18n_name ->> '$."en-US"') AS name,
         vwp.icon,
         vwp.cover,
-        IF(JSON_CONTAINS_PATH(vwp.i18n_description, 'one', '$."${condition.language}"'), vwp.i18n_description ->>
-        '$."${condition.language}"', vwp.i18n_description ->> '$."en-US"') AS description,
+        IF(JSON_CONTAINS_PATH(vwp.i18n_description, 'one', CONCAT('$."', #{condition.language}, '"')),
+        JSON_UNQUOTE(JSON_EXTRACT(vwp.i18n_description, CONCAT('$."', #{condition.language}, '"'))),
+        vwp.i18n_description ->> '$."en-US"') AS description,
         vwpr.version,
         vwp.status,
         vwp.author_name,
@@ -75,7 +77,7 @@
         AND vwp.is_enabled = 0
         <if test="condition.previewSearchKeyword != null and condition.previewSearchKeyword != ''">
             AND ( vwp.widget_body -> '$.fatherWidgetId' = #{condition.previewSearchKeyword} OR
-            JSON_CONTAINS(vwp.i18n_name -> '$.*', '"${condition.previewSearchKeyword}"') = 1 )
+            JSON_CONTAINS(vwp.i18n_name -> '$.*', JSON_QUOTE(#{condition.previewSearchKeyword})) = 1 )
         </if>
     </select>
 

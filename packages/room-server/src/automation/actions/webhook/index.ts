@@ -16,9 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import fetch from 'node-fetch';
 import FormData from 'form-data';
-import https from 'https';
+import { safeFetch } from 'shared/helpers/outbound.helper';
 import { ResponseStatusCodeEnums } from '../enum/response.status.code.enums';
 import { IActionResponse, IErrorResponse, ISuccessResponse } from '../interface/action.response';
 
@@ -90,10 +89,9 @@ export async function sendRequest(request: IWebhookRequest): Promise<IActionResp
     }
   }
 
-  const agentOpts = url.startsWith('https') ? { agent: new https.Agent({ rejectUnauthorized: false }) } : {};
   const newReqData = {
-    // disable https certificate verification
-    ...agentOpts,
+    // disable https certificate verification (legacy behavior)
+    insecureTls: true,
     method,
     headers: { 'content-type': contentType, ...parserHeader(headers) },
   };
@@ -102,7 +100,7 @@ export async function sendRequest(request: IWebhookRequest): Promise<IActionResp
   }
 
   try {
-    const res = await fetch(url, newReqData);
+    const res = await safeFetch(url, newReqData);
     let respJson;
     try {
       respJson = await res.json();

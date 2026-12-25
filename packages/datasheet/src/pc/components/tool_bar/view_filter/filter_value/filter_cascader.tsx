@@ -12,6 +12,7 @@ import {
   LookUpField,
   Selectors
 } from '@apitable/core';
+import { store } from 'pc/store';
 import { useAppSelector } from 'pc/store/react-redux';
 import { ICascaderOption, mapTreeNodesRecursively } from '../../../../utils';
 import { Cascader } from '../../../cascader';
@@ -44,6 +45,7 @@ export const FilterCascader = (props: IFilterCascader) => {
       datasheetId: linkedDatasheetId || datasheetId,
       fieldId: field.id,
       linkedFieldIds: field.property.linkedFields.map((linkedField: ILinkedField) => linkedField.id),
+      ...Selectors.getNodeAccessParams(store.getState()),
     });
 
     const nodes: ICascaderNode[] = res?.data?.data?.treeSelectNodes || [];

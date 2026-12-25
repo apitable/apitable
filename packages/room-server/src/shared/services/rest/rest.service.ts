@@ -20,6 +20,7 @@ import {
   api,
   IDashboardWidgetMap,
   IDatasheetFieldPermission,
+  IDPrefix,
   IFieldPermissionMap,
   IFieldPermissionRoleListData,
   INode,
@@ -27,6 +28,7 @@ import {
   IUnitValue,
   IUserInfo,
 } from '@apitable/core';
+import { RedisService } from '@apitable/nestjs-redis';
 import { HttpService } from '@nestjs/axios';
 import { Injectable, Logger } from '@nestjs/common';
 import { skipUsageVerification, skipApiUsageVerification } from 'app.environment';
@@ -38,9 +40,11 @@ import {
   InternalSpaceSubscriptionView,
   InternalSpaceUsageView,
 } from 'database/interfaces';
+import { randomBytes } from 'crypto';
 import { DatasheetCreateRo } from 'fusion/ros/datasheet.create.ro';
 import { AssetVo } from 'fusion/vos/attachment.vo';
 import { keyBy } from 'lodash';
+import { checkEmbedFieldScope } from 'node/services/embed.link.access';
 import { lastValueFrom } from 'rxjs';
 import { CommonStatusCode } from 'shared/common';
 import { CommonException, ServerException } from 'shared/exception';
@@ -117,7 +121,7 @@ export class RestService {
 
   private readonly logger = new Logger(RestService.name);
 
-  constructor(private readonly httpService: HttpService) {
+  constructor(private readonly httpService: HttpService, private readonly redisService: RedisService) {
     // Intercept request
     this.httpService.axiosRef.interceptors.request.use(
       (config) => {
@@ -126,7 +130,7 @@ export class RestService {
         return config;
       },
       (error) => {
-        this.logger.error('Remote call failed', error);
+        this.logger.error('Remote call failed', error.message);
         throw new ServerException(CommonException.SERVER_ERROR);
       },
     );
@@ -157,7 +161,7 @@ export class RestService {
       },
       (error) => {
         // Request failed, may be network issue or HttpException
-        this.logger.error('Request failed, may be network issue or server issue', error);
+        this.logger.error('Request failed, may be network issue or server issue', error.message);
         throw new ServerException(CommonException.SERVER_ERROR);
       },
     );
@@ -206,6 +210,20 @@ export class RestService {
     return response!.data;
   }
 
+  // Store the scope server-side. Each random reference is consumed once by the backend.
+  private async grantHeaders(headers: IAuthHeader, grant:
+    | { purpose: 'fields'; shareId: string; nodeIds: string[]; owner: string }
+    | { purpose: 'subscribers'; nodeIds: string[]; userIds: string[] }) {
+    const id = randomBytes(32).toString('hex');
+    const saved = await this.redisService.getClient().set(
+      `apitable:room-permission:${id}`, JSON.stringify(grant), 'EX', 15, 'NX',
+    );
+    if (saved !== 'OK') {
+      throw new ServerException(CommonException.UNAUTHORIZED);
+    }
+    return { ...HttpHelper.createAuthHeaders(headers), 'X-Room-Permission-Grant': id };
+  }
+
   async getUsersNodePermission(headers: IAuthHeader, nodeId: string, userIds: string[]): Promise<UserNodePermissionMap> {
     const response = await lastValueFrom(
       this.httpService.post(
@@ -214,30 +232,45 @@ export class RestService {
           userIds,
         },
         {
-          headers: HttpHelper.createAuthHeaders(headers),
+          headers: await this.grantHeaders(headers, { purpose: 'subscribers', nodeIds: [nodeId], userIds }),
+          maxRedirects: 0,
         },
       ),
     );
     return response!.data;
   }
 
+  private async fieldPermissionHeaders(headers: IAuthHeader, nodeIds: string[], shareId?: string) {
+    if (shareId?.startsWith(IDPrefix.EmbedLink)) {
+      const scope = await checkEmbedFieldScope(shareId, nodeIds);
+      // Private links and authenticated members use their own credentials. Only
+      // the stored public-link owner can be delegated, never an arbitrary caller.
+      if (scope.permissionType !== 'privateEdit' && scope.updatedBy && scope.updatedBy === headers.userId) {
+        return this.grantHeaders(headers, { purpose: 'fields', shareId, nodeIds, owner: scope.updatedBy });
+      }
+    }
+    return HttpHelper.createAuthHeaders(headers);
+  }
+
   async getFieldPermission(headers: IAuthHeader, nodeId: string, shareId?: string): Promise<IFieldPermissionMap> {
     const response = await lastValueFrom(
       this.httpService.get(sprintf(this.GET_FIELD_PERMISSION, { nodeId }), {
-        headers: HttpHelper.createAuthHeaders(headers),
-        params: { shareId, userId: headers.userId },
+        headers: await this.fieldPermissionHeaders(headers, [nodeId], shareId),
+        maxRedirects: 0,
+        params: { shareId },
       }),
     );
     return response!.data?.fieldPermissionMap;
   }
 
-  async getNodesFieldPermission(headers: IAuthHeader, nodeIds: string[]): Promise<IDatasheetFieldPermission[]> {
+  async getNodesFieldPermission(headers: IAuthHeader, nodeIds: string[], shareId?: string): Promise<IDatasheetFieldPermission[]> {
     const response = await lastValueFrom(
       this.httpService.post(
         this.GET_MULTI_NODE_PERMISSION,
-        { nodeIds, userId: headers.userId },
+        { nodeIds, shareId },
         {
-          headers: HttpHelper.createAuthHeaders(headers),
+          headers: await this.fieldPermissionHeaders(headers, nodeIds, shareId),
+          maxRedirects: 0,
         },
       ),
     );

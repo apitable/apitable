@@ -50,6 +50,13 @@ export class AutomationRobotRepository extends Repository<AutomationRobotEntity>
     return this.findOne({ robotId }, { select: ['resourceId'] }).then((res) => res?.resourceId);
   }
 
+  /**
+   * Get the resource id of a robot that is not deleted.
+   */
+  getActiveResourceIdByRobotId(robotId: string): Promise<string | undefined> {
+    return this.findOne({ robotId, isDeleted: false }, { select: ['resourceId'] }).then((res) => res?.resourceId);
+  }
+
   async getRobotCountByResourceId(resourceId: string) {
     return await this.count({
       where: {

@@ -1,5 +1,38 @@
 FROM amazoncorretto:17-al2023
 
-RUN dnf install -y findutils \
-    && dnf clean all \
-    && rm -rf /var/cache/dnf
+# Keep in sync with apitable/backend-server/gradle/wrapper/gradle-wrapper.properties.
+ARG GRADLE_VERSION=8.5
+# sha256 of gradle-8.5-bin.zip (from https://services.gradle.org/distributions/gradle-8.5-bin.zip.sha256)
+ARG GRADLE_DIST_SHA256=9d926787066a081739e8200858338b4a69e837c3a821a33aca9db09dd4a41026
+# Wrapper cache directory name = base36(md5(distributionUrl)), see org.gradle.wrapper.PathAssembler.
+# Recompute it when the distributionUrl in gradle-wrapper.properties changes:
+#   python3 -c 'import hashlib;n=int.from_bytes(hashlib.md5(b"<distributionUrl>").digest(),"big");d="0123456789abcdefghijklmnopqrstuvwxyz";s="";
+#   while n: s=d[n%36]+s; n//=36
+#   print(s)'
+ARG GRADLE_DIST_HASH=5t9huq95ubn472n8rpzujfbqh
+
+# Seed the wrapper cache so ./gradlew never has to download a distribution at container startup.
+ENV GRADLE_USER_HOME=/opt/gradle-home
+
+RUN set -eux; \
+    dnf install -y findutils unzip curl-minimal; \
+    dnf clean all; \
+    rm -rf /var/cache/dnf; \
+    dist_zip="/opt/gradle-${GRADLE_VERSION}-bin.zip"; \
+    for url in \
+        "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" \
+        "https://mirrors.cloud.tencent.com/gradle/gradle-${GRADLE_VERSION}-bin.zip" \
+        "https://repo.huaweicloud.com/gradle/gradle-${GRADLE_VERSION}-bin.zip"; \
+    do \
+        if curl -fsSL --retry 3 --connect-timeout 15 --max-time 600 -o "${dist_zip}" "${url}"; then \
+            echo "downloaded gradle ${GRADLE_VERSION} from ${url}"; \
+            break; \
+        fi; \
+    done; \
+    echo "${GRADLE_DIST_SHA256}  ${dist_zip}" | sha256sum -c -; \
+    dist_dir="${GRADLE_USER_HOME}/wrapper/dists/gradle-${GRADLE_VERSION}-bin/${GRADLE_DIST_HASH}"; \
+    mkdir -p "${dist_dir}"; \
+    unzip -q "${dist_zip}" -d "${dist_dir}"; \
+    : > "${dist_dir}/gradle-${GRADLE_VERSION}-bin.zip.ok"; \
+    rm -f "${dist_zip}"; \
+    chmod -R 0777 "${GRADLE_USER_HOME}"

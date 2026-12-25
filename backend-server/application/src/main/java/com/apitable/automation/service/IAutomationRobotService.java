@@ -156,6 +156,22 @@ public interface IAutomationRobotService {
     void checkRobotExists(String robotId);
 
     /**
+     * check the robot belongs to the resource (automation node or datasheet).
+     *
+     * @param robotId    robot id
+     * @param resourceId resource id
+     */
+    void checkRobotBelongToResource(String robotId, String resourceId);
+
+    /**
+     * get the resource (automation node or datasheet) id the robot belongs to.
+     *
+     * @param robotId robot id
+     * @return resource id, or null if the robot does not exist
+     */
+    String getResourceIdByRobotId(String robotId);
+
+    /**
      * get robot count.
      *
      * @param nodeIds dst id

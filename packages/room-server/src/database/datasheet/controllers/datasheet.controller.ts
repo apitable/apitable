@@ -23,6 +23,7 @@ import { ResourceDataInterceptor } from 'database/resource/middleware/resource.d
 import { MetaService } from 'database/resource/services/meta.service';
 import { DatasheetRecordSubscriptionBaseService } from 'database/subscription/datasheet.record.subscription.base.service';
 import { ApiResponse } from 'fusion/vos/api.response';
+import { NodeAccessService } from 'node/services/node.access.service';
 import { NodeService } from 'node/services/node.service';
 import { NodeShareSettingService } from 'node/services/node.share.setting.service';
 import { DatasheetException, PermissionException, ServerException } from 'shared/exception';
@@ -34,6 +35,12 @@ import { DatasheetPackRo } from '../ros/datasheet.pack.ro';
 import { DatasheetMetaService } from '../services/datasheet.meta.service';
 import { DatasheetRecordService } from '../services/datasheet.record.service';
 import { DatasheetService } from '../services/datasheet.service';
+
+/**
+ * Max number of records that can be fetched by record ids in one request.
+ * The web client loads missing linked records in small batches.
+ */
+const MAX_GET_RECORDS_COUNT = 1000;
 
 /**
  * Datasheet APIs
@@ -49,6 +56,7 @@ export class DatasheetController {
     private readonly datasheetRecordService: DatasheetRecordService,
     private readonly datasheetRecordSubscriptionService: DatasheetRecordSubscriptionBaseService,
     private readonly resourceMetaService: MetaService,
+    private readonly nodeAccessService: NodeAccessService,
   ) {}
 
   @Get('datasheets/:dstId/dataPack')
@@ -82,7 +90,12 @@ export class DatasheetController {
   }
 
   @Get('datasheets/:nodeId/users')
-  async getUserList(@Param('nodeId') nodeId: string, @Query() query: { uuids: string[] }): Promise<UserInfo[]> {
+  async getUserList(
+    @Headers('cookie') cookie: string,
+    @Param('nodeId') nodeId: string,
+    @Query() query: { uuids: string[]; shareId?: string; sourceId?: string },
+  ): Promise<UserInfo[]> {
+    await this.nodeAccessService.checkNodeReadable(nodeId, { cookie }, { shareId: query.shareId, sourceId: query.sourceId });
     return await this.datasheetService.fetchUsers(nodeId, query.uuids);
   }
 
@@ -96,7 +109,19 @@ export class DatasheetController {
 
   // TODO: use HTTP Get method instead, the number of recordIds should be limited
   @Post('datasheets/:dstId/records')
-  async getRecords(@Param('dstId') dstId: string, @Body() recordIds: string[]): Promise<RecordsMapView> {
+  async getRecords(
+    @Headers('cookie') cookie: string,
+    @Param('dstId') dstId: string,
+    @Body() recordIds: string[],
+    @Query() query: { shareId?: string; sourceId?: string },
+  ): Promise<RecordsMapView> {
+    if (!Array.isArray(recordIds) || recordIds.some((id) => typeof id !== 'string')) {
+      throw new ServerException(PermissionException.OPERATION_DENIED);
+    }
+    if (recordIds.length > MAX_GET_RECORDS_COUNT) {
+      throw new ServerException(PermissionException.OPERATION_DENIED);
+    }
+    await this.nodeAccessService.checkNodeReadable(dstId, { cookie }, { shareId: query?.shareId, sourceId: query?.sourceId });
     const revision = await this.resourceMetaService.getRevisionByDstId(dstId);
     // revision not found error
     if (revision == null) {
@@ -107,7 +132,12 @@ export class DatasheetController {
   }
 
   @Get('datasheets/:dstId/revision')
-  async getDataSheetRevision(@Param('dstId') dstId: string): Promise<number> {
+  async getDataSheetRevision(
+    @Headers('cookie') cookie: string,
+    @Param('dstId') dstId: string,
+    @Query() query: { shareId?: string; sourceId?: string },
+  ): Promise<number> {
+    await this.nodeAccessService.checkNodeReadable(dstId, { cookie }, { shareId: query?.shareId, sourceId: query?.sourceId });
     const version = await this.resourceMetaService.getRevisionByDstId(dstId);
     if (null === version || undefined == version) {
       return -1;

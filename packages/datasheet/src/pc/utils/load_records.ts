@@ -37,7 +37,7 @@ export async function loadRecords(datasheetId: string, recordIds: string[]) {
   }
 
   store.dispatch(StoreActions.setLoadingRecord({ recordIds, loading: true }, datasheetId));
-  const res = await DatasheetApi.fetchRecords(datasheetId, recordIds);
+  const res = await DatasheetApi.fetchRecords(datasheetId, recordIds, Selectors.getNodeAccessParams(state));
   const revision = Selectors.getResourceRevision(store.getState(), datasheetId, ResourceType.Datasheet);
   if (res.data.success) {
     const recordRevision = res.data.data.revision;

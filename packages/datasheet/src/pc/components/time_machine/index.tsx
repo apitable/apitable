@@ -55,6 +55,7 @@ import { getEnvVariables } from 'pc/utils/env';
 import DataEmptyDark from 'static/icon/common/time_machine_empty_dark.png';
 import DataEmptyLight from 'static/icon/common/time_machine_empty_light.png';
 import { TabPaneKeys } from './interface';
+import { prepareTimeMachinePreviewSnapshot } from './preview_snapshot';
 import { getForeignDatasheetIdsByOp, getOperationInfo } from './utils';
 // @ts-ignore
 import { getSocialWecomUnitName } from 'enterprise/home/social_platform/utils';
@@ -183,7 +184,7 @@ export const TimeMachine: React.FC<React.PropsWithChildren<{ onClose: (visible: 
       setCurPreview(index);
 
       cloneDatasheet.id = PREVIEW_DATASHEET_ID;
-      cloneDatasheet.snapshot.datasheetId = PREVIEW_DATASHEET_ID;
+      prepareTimeMachinePreviewSnapshot(cloneDatasheet.snapshot);
       // Proactively setting editable to false bypasses conflict detection and avoids pop-ups that automatically restore modal boxes
       cloneDatasheet.permissions = { ...cloneDatasheet.permissions, editable: false };
       // Identifies the current data as preview data and indicates the version of the preview

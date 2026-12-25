@@ -239,7 +239,7 @@ export const exportDatasheetBase = async (
   const datasheet = Selectors.getDatasheet(state, datasheetId)!;
   const permission = Selectors.getPermissions(state, datasheetId, undefined, mirrorId);
   const fieldMap = Selectors.getFieldMap(state, datasheetId);
-  const fieldPermissionMap = Selectors.getFieldPermissionMap(state);
+  const fieldPermissionMap = Selectors.getFieldPermissionMap(state, datasheetId);
   if (!datasheet || !fieldMap) {
     return;
   }
@@ -268,7 +268,7 @@ export const exportDatasheetBase = async (
           return '';
         }
         const cellValue = Selectors.getCellValue(state, datasheet.snapshot, row.recordId, col.fieldId);
-        return Field.bindModel(propsField).cellValueToString(cellValue) || '';
+        return Field.bindModel(propsField, state).cellValueToString(cellValue) || '';
       });
       list.push(item);
       yield;

@@ -38,7 +38,4 @@ public class InternalPermissionRo {
     @Schema(description = "Node Share Id", type = "java.lang.String", example =
         "shr8T8vAfehg3yj3McmDG")
     private String shareId;
-
-    @Schema(description = "User Id", type = "java.lang.String", example = "usrddddd")
-    private String userId;
 }

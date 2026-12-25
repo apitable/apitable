@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import fetch from 'node-fetch';
+import { safeFetch } from 'shared/helpers/outbound.helper';
 import { ResponseStatusCodeEnums } from '../enum/response.status.code.enums';
 import { IActionResponse, IErrorResponse } from '../interface/action.response';
 
@@ -32,7 +32,7 @@ export async function sendSlackMessage(request: ISlackMessageRequest): Promise<I
     mrkdwn: type === 'markdown',
   });
   try {
-    const response = await fetch(webhookUrl.trim(), {
+    const response = await safeFetch(webhookUrl.trim(), {
       method: 'POST',
       headers: {
         'content-type': 'application/json',

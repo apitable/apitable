@@ -24,10 +24,6 @@ export class InternalPermissionRo {
     * Node Share Id
     */
     'shareId'?: string;
-    /**
-    * User Id
-    */
-    'userId'?: string;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -41,12 +37,6 @@ export class InternalPermissionRo {
         {
             "name": "shareId",
             "baseName": "shareId",
-            "type": "string",
-            "format": ""
-        },
-        {
-            "name": "userId",
-            "baseName": "userId",
             "type": "string",
             "format": ""
         }    ];

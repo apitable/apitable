@@ -17,17 +17,16 @@
  */
 
 import { ApiTipConstant, cellValueToImageSrc, IAttachmentValue } from '@apitable/core';
-import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import FormData from 'form-data';
 import { ApiResponse } from 'fusion/vos/api.response';
 import { I18nService } from 'nestjs-i18n';
 import pump from 'pump';
-import { lastValueFrom } from 'rxjs';
 import { InjectLogger, JavaApiPath, USER_HTTP_DECORATE } from 'shared/common';
 import { AttachmentTypeEnum } from 'shared/enums/attachment.enum';
 import { ApiException, CommonException, ServerException } from 'shared/exception';
+import { safeFetch } from 'shared/helpers/outbound.helper';
 import { IAuthHeader } from 'shared/interfaces';
 import { JavaService } from 'shared/services/java/java.service';
 import { Logger } from 'winston';
@@ -37,7 +36,6 @@ export class AttachmentService {
   constructor(
     private readonly javaService: JavaService,
     // private readonly fusionApiService: FusionApiService,
-    private readonly httpService: HttpService,
     @InjectLogger() private readonly logger: Logger,
     private readonly i18n: I18nService,
   ) {}
@@ -71,8 +69,9 @@ export class AttachmentService {
   }
 
   async getContentDisposition(url: string): Promise<string> {
-    const response = await lastValueFrom(this.httpService.head(url));
-    return response!.headers['content-disposition']!;
+    // url comes from the client: block internal targets (SSRF)
+    const response = await safeFetch(url, { method: 'HEAD', timeout: 10000 });
+    return response.headers.get('content-disposition')!;
   }
 
   async uploadFile(auth: IAuthHeader, dstId: string, file: pump.Stream, filename: string, mimetype: string) {

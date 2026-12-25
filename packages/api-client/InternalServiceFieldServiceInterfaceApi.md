@@ -4,7 +4,7 @@ All URIs are relative to *http://backend/api/v1*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**urlContentsAwareFill**](InternalServiceFieldServiceInterfaceApi.md#urlContentsAwareFill) | **POST** /internal/field/url/awareContents | get url related information
+[**urlContentsAwareFill**](InternalServiceFieldServiceInterfaceApi.md#urlContentsAwareFill) | **POST** /field/url/awareContents | get url related information
 
 
 # **urlContentsAwareFill**

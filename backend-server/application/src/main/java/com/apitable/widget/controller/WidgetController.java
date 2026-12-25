@@ -33,6 +33,7 @@ import com.apitable.shared.cache.service.UserSpaceCacheService;
 import com.apitable.shared.component.scanner.annotation.ApiResource;
 import com.apitable.shared.component.scanner.annotation.GetResource;
 import com.apitable.shared.component.scanner.annotation.PostResource;
+import com.apitable.shared.constants.LanguageConstants;
 import com.apitable.shared.constants.ParamsConstants;
 import com.apitable.shared.context.LoginContext;
 import com.apitable.shared.context.SessionContext;
@@ -113,8 +114,10 @@ public class WidgetController {
         Long userId = SessionContext.getUserId();
         String spaceId = LoginContext.me().getSpaceId();
         String userLocale = LocaleContextHolder.getLocale().toLanguageTag();
-        storeListRo.setLanguage(
-            Optional.ofNullable(storeListRo.getLanguage()).orElse(userLocale));
+        String language = Optional.ofNullable(storeListRo.getLanguage()).orElse(userLocale);
+        ExceptionUtil.isTrue(LanguageConstants.isLanguagesSupported(language),
+            ParameterException.INCORRECT_ARG);
+        storeListRo.setLanguage(language);
         List<WidgetStoreListInfo> infos = iWidgetService.widgetStoreList(userId,
             spaceId, storeListRo);
         return ResponseData.success(infos);

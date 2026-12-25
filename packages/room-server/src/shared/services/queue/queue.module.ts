@@ -63,6 +63,7 @@ export const automationRunningQueueName = 'apitable.automation.running';
     },
   ],
   exports: [
+    RabbitMQModule,
     {
       provide: QueueSenderBaseService,
       useClass: QueueSenderService,

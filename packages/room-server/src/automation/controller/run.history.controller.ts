@@ -16,17 +16,25 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Headers, Param, Query } from '@nestjs/common';
 import { AutomationRunHistoryRepository } from '../repositories/automation.run.history.repository';
+import { AutomationAccessService } from '../services/automation.access.service';
 
 @Controller(['nest/v1/robots/run-history', 'nest/v1/automation/run-history'])
 export class RobotRunHistoryController {
   constructor(
     private readonly automationRunHistoryRepository: AutomationRunHistoryRepository,
+    private readonly automationAccessService: AutomationAccessService,
   ) { }
 
   @Get('/')
-  getRunHistory(@Query('robotId') robotId: string, @Query('page') page = 1, @Query('size') size = 20) {
+  async getRunHistory(
+    @Headers('cookie') cookie: string,
+    @Query('robotId') robotId: string,
+    @Query('page') page = 1,
+    @Query('size') size = 20,
+  ) {
+    await this.automationAccessService.checkRobot(robotId, { cookie }, 'readable');
     // max pagesize 20
     const pageSize = Math.min(size, 20);
     const offset = (page - 1) * pageSize;
@@ -34,7 +42,8 @@ export class RobotRunHistoryController {
   }
 
   @Get('/:taskId')
-  getRunHistoryDetail(@Param('taskId') taskId: string) {
+  async getRunHistoryDetail(@Headers('cookie') cookie: string, @Param('taskId') taskId: string) {
+    await this.automationAccessService.checkRunHistoryTask(taskId, { cookie });
     return this.automationRunHistoryRepository.getRunHistoryByTaskId(taskId);
   }
 }

@@ -19,11 +19,12 @@
 import Joi from 'joi';
 import { Strings, t } from '../../exports/i18n';
 import { ICellValue } from 'model/record';
-import { createSelector } from 'reselect';
 import { IReduxState, ISnapshot } from '../../exports/store/interfaces';
+import { createSelector } from 'reselect';
+import { ViewDerivateBase } from 'compute_manager/view_derivate/view_derivate_base';
 import { getCellValue } from 'modules/database/store/selectors/resource/datasheet/cell_calc';
 import { getCurrentView, getFieldMap }from 'modules/database/store/selectors/resource/datasheet/calc';
-import { getDatasheet, getSnapshot } from 'modules/database/store/selectors/resource/datasheet/base';
+import { getDatasheet, getSnapshot, getViewById } from 'modules/database/store/selectors/resource/datasheet/base';
 import { getRowsIndexMap }from 'modules/database/store/selectors/resource/datasheet/rows_calc';
 import { FOperator, IAPIMetaLinkFieldProperty, IFilterCondition, IFilterText } from 'types';
 import { BasicValueType, FieldType, ILinkField, ILinkFieldProperty, IStandardValue } from 'types/field_types';
@@ -39,24 +40,37 @@ import { IOpenFilterValueString } from 'types/open/open_filter_types';
 import { TextBaseField } from './text_base_field';
 import { getFieldDefaultProperty } from './const';
 
-export const getTextRecordMap =
-  createSelector<IReduxState, string | void, IReduxState | undefined, ISnapshot | undefined, { [text: string]: string }>(
-    [state => state, (state, datasheetId?: string | void) => getSnapshot(state, datasheetId)], (state, snapshot) => {
-      if (!snapshot) {
-        return {};
+export const getTextRecordMap = createSelector<
+  IReduxState, string | void, IReduxState, ISnapshot | undefined, string | undefined, { [text: string]: string }
+>(
+  [
+    (state: IReduxState) => state,
+    (state: IReduxState, datasheetId?: string | void) => getSnapshot(state, datasheetId),
+    (_state: IReduxState, _datasheetId?: string | void, limitToView?: string) => limitToView,
+  ],
+  (state, snapshot, limitToView): { [text: string]: string } => {
+    if (!snapshot) {
+      return {};
+    }
+    const fieldId = snapshot.meta.views[0]!.columns[0]!.fieldId;
+    const field = snapshot.meta.fieldMap[fieldId]!;
+    const view = limitToView ? getViewById(snapshot, limitToView) : undefined;
+    // Use the same candidates as the link editor, independently of the active view and search.
+    const rows = view && !getDatasheet(state, snapshot.datasheetId)?.isPartOfData
+      ? new ViewDerivateBase(state, snapshot.datasheetId).getViewDerivation(view).rowsWithoutSearch
+      : undefined;
+    const records = rows ? rows.map(row => snapshot.recordMap[row.recordId]!) : Object.values(snapshot.recordMap);
+    const textRecordMap: { [text: string]: string } = {};
+    records.forEach(record => {
+      const value = getCellValue(state, snapshot, record.id, fieldId);
+      const text = Field.bindContext(field, state).cellValueToString(value);
+      if (text) {
+        textRecordMap[text] = record.id;
       }
-      const fieldId = snapshot.meta.views[0]!.columns[0]!.fieldId;
-      const field = snapshot.meta.fieldMap[fieldId]!;
-      const textRecordMap = {};
-      Object.values(snapshot.recordMap).forEach(record => {
-        const value = getCellValue(state!, snapshot, record.id, fieldId);
-        const text = Field.bindContext(field, state!).cellValueToString(value);
-        if (text) {
-          textRecordMap[text] = record.id;
-        }
-      });
-      return textRecordMap;
     });
+    return textRecordMap;
+  },
+);
 
 export class LinkField extends ArrayValueField {
   constructor(public override field: ILinkField, public override state: IReduxState) {
@@ -276,7 +290,7 @@ export class LinkField extends ArrayValueField {
     }
 
     // Try to find the same value as the primary key text from the association table, if found, create the association.
-    const textRecordMap = getTextRecordMap(this.state, this.field.property.foreignDatasheetId);
+    const textRecordMap = getTextRecordMap(this.state, this.field.property.foreignDatasheetId, this.field.property.limitToView);
     let texts = [stdValue.data.map(d => d.text).join(', ')];
     // Determine whether the current configuration item allows adding multiple associated records,
     // and if it is allowed, cut it according to ","

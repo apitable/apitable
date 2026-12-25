@@ -25,7 +25,7 @@ import { MetaService } from 'database/resource/services/meta.service';
 import { NodeRepository } from 'node/repositories/node.repository';
 import { InjectLogger } from 'shared/common';
 import { ServerException, PermissionException } from 'shared/exception';
-import { IAuthHeader, IFetchDataOriginOptions, NodePermission } from 'shared/interfaces';
+import { IAuthHeader, IFetchDataOriginOptions, IUserBaseInfo, NodePermission } from 'shared/interfaces';
 import { RestService } from 'shared/services/rest/rest.service';
 import { getConnection } from 'typeorm';
 import { UserService } from 'user/services/user.service';
@@ -43,6 +43,13 @@ export class NodePermissionService {
     private readonly resourceMetaService: MetaService,
     private readonly restService: RestService,
   ) {}
+
+  /**
+   * Get the logged-in user. Throws if the request is not logged in.
+   */
+  async getMe(auth: IAuthHeader): Promise<IUserBaseInfo> {
+    return await this.userService.getMe(auth);
+  }
 
   async getEmbedNodePermission(nodeId: string, auth: IAuthHeader, embedId: string): Promise<NodePermission> {
     const fieldPermissionMap = await this.restService.getFieldPermission(auth, nodeId, embedId);

@@ -76,7 +76,7 @@ export const CellCreatedBy: React.FC<React.PropsWithChildren<ICellCreatedByProps
     }
     const { datasheetId, formId } = store.getState().pageParams;
     const nodeId = datasheetId || formId;
-    DatasheetApi.fetchUserList(nodeId!, cellVal as string[]).then((res) => {
+    DatasheetApi.fetchUserList(nodeId!, cellVal as string[], Selectors.getNodeAccessParams(store.getState())).then((res) => {
       const {
         data: { data: resData, success },
       } = res as any;

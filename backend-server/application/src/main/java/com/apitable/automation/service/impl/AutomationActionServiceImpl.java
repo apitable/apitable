@@ -45,6 +45,7 @@ import com.apitable.starter.databus.client.api.AutomationDaoApiApi;
 import com.apitable.starter.databus.client.model.ApiResponseAutomationActionPO;
 import com.apitable.starter.databus.client.model.AutomationActionPO;
 import com.apitable.starter.databus.client.model.AutomationRobotActionRO;
+import com.apitable.workspace.enums.PermissionException;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import jakarta.annotation.Resource;
 import java.math.BigInteger;
@@ -167,6 +168,13 @@ public class AutomationActionServiceImpl implements IAutomationActionService {
         } catch (RestClientException e) {
             log.error("Delete action: {}", actionId, e);
         }
+    }
+
+    @Override
+    public void checkActionBelongToRobot(String robotId, String actionId) {
+        AutomationActionEntity action = actionMapper.selectByActionId(actionId);
+        ExceptionUtil.isTrue(action != null && StrUtil.equals(action.getRobotId(), robotId),
+            PermissionException.NODE_OPERATION_DENIED);
     }
 
     @Override

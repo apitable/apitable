@@ -28,6 +28,7 @@ import { OtService } from 'database/ot/services/ot.service';
 import { ResourceService } from 'database/resource/services/resource.service';
 import { RoomResourceRelService } from 'database/resource/services/room.resource.rel.service';
 import { ApiResponse } from 'fusion/vos/api.response';
+import { NodeAccessService } from 'node/services/node.access.service';
 import { NodeService } from 'node/services/node.service';
 import { NodeShareSettingService } from 'node/services/node.share.setting.service';
 import { CommonStatusMsg, InjectLogger, sleep } from 'shared/common';
@@ -57,6 +58,7 @@ export class GrpcSocketService implements OnApplicationBootstrap, OnApplicationS
     private readonly userService: UserService,
     private readonly nodeService: NodeService,
     private readonly nodeShareSettingService: NodeShareSettingService,
+    private readonly nodeAccessService: NodeAccessService,
     private readonly otService: OtService,
     private readonly clientStorage: ClientStorage,
     @InjectLogger() private readonly logger: Logger,
@@ -166,8 +168,12 @@ export class GrpcSocketService implements OnApplicationBootstrap, OnApplicationS
       throw new ServerException(PermissionException.ACCESS_DENIED);
     }
     if (message.shareId || message.embedLinkId) {
-      if (message.shareId) {
-        // authorize share link
+      if (message.embedLinkId) {
+        if (message.shareId && message.shareId !== message.embedLinkId) {
+          throw new ServerException(PermissionException.ACCESS_DENIED);
+        }
+        await this.nodeAccessService.checkEmbedLinkCovers(message.embedLinkId, nodeId, { cookie: message.cookie });
+      } else if (message.shareId) {
         await this.watchRoomLogger('checkNodeHasOpenShare', this.nodeShareSettingService.checkNodeHasOpenShare(message.shareId, nodeId));
       }
       const { uuid } = await this.watchRoomLogger('getMeNullable', this.userService.getMeNullable(message.cookie || ''));

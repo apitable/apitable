@@ -1,5 +1,6 @@
 package com.apitable.shared.component.notification;
 
+import com.apitable.shared.constants.ParamsConstants;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
@@ -63,7 +64,9 @@ public class RequestStorage {
         Map<String, String> headerMap = new HashMap<>();
         while (requestHeaderNames.hasMoreElements()) {
             String name = requestHeaderNames.nextElement();
-            headerMap.put(name, requestWrapper.getHeader(name));
+            if (!ParamsConstants.ROOM_PERMISSION_GRANT.equalsIgnoreCase(name)) {
+                headerMap.put(name, requestWrapper.getHeader(name));
+            }
         }
 
         Enumeration<String> requestParameterNames = requestWrapper.getParameterNames();

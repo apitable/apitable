@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.apitable.internal.controller;
+package com.apitable.workspace.controller;
 
 import com.apitable.core.support.ResponseData;
 import com.apitable.internal.ro.UrlsWrapperRo;
@@ -34,12 +34,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Internal Service - Field Service Interface.
+ * Authenticated link previews for datasheet and form fields.
  */
 @RestController
-@ApiResource(path = "/internal/field")
-@Tag(name = "Internal")
-public class InternalFieldController {
+@ApiResource(path = "/field")
+@Tag(name = "Field")
+public class FieldUrlController {
 
     @Resource
     private IFieldService fieldService;
@@ -47,7 +47,7 @@ public class InternalFieldController {
     /**
      * Get url related information.
      */
-    @PostResource(path = "/url/awareContents", requiredPermission = false)
+    @PostResource(path = "/url/awareContents", requiredLogin = true, requiredPermission = false)
     @Operation(summary = "Fetch url", description = "get url related information")
     public ResponseData<UrlAwareContentsVo> urlContentsAwareFill(
         @RequestBody @Valid UrlsWrapperRo ro) {

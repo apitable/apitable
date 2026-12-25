@@ -28,6 +28,7 @@ import { CascaderSnapshotVo } from '../vos/cascader.snapshot.vo';
 import { CascaderSnapshotQueryRo } from '../ros/cascader.snapshot.query.ro';
 import { CascaderSnapshotParam, GetCascaderSnapshotParam } from '../ros/cascader.snapshot.param';
 import { CascaderSnapshotPutRo } from '../ros/cascader.snapshot.put.ro';
+import { NodeAccessService } from 'node/services/node.access.service';
 import { NodeService } from 'node/services/node.service';
 
 @ApiTags(SwaggerConstants.DATASHEET_TAG)
@@ -39,6 +40,7 @@ export class CascaderController {
     private readonly datasheetFieldCascaderService: DatasheetFieldCascaderService,
     private readonly datasheetFieldCascaderSnapshotService: DatasheetFieldCascaderSnapshotService,
     private readonly nodeService: NodeService,
+    private readonly nodeAccessService: NodeAccessService,
   ) {}
 
   @Get(['spaces/:spaceId/datasheets/:dstId/cascader'])
@@ -59,9 +61,11 @@ export class CascaderController {
   @ApiProduces('application/json')
   @ApiOkResponse({ type: CascaderSnapshotVo })
   public async cascaderSnapshot(
+    @Headers('cookie') cookie: string,
     @Param() param: GetCascaderSnapshotParam,
     @Query() query: CascaderSnapshotQueryRo
   ): Promise<CascaderSnapshotVo> {
+    await this.nodeAccessService.checkNodeReadable(param.dstId, { cookie }, { shareId: query.shareId, sourceId: query.sourceId });
     return await this.datasheetFieldCascaderSnapshotService.getCascaderSnapshot({
       datasheetId: param.dstId,
       fieldId: param.fieldId,

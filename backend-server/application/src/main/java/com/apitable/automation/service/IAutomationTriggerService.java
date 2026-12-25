@@ -81,6 +81,14 @@ public interface IAutomationTriggerService {
     void deleteByTriggerId(String robotId, String triggerId, Long userId);
 
     /**
+     * check the trigger belongs to the robot.
+     *
+     * @param robotId   robot id
+     * @param triggerId trigger id
+     */
+    void checkTriggerBelongToRobot(String robotId, String triggerId);
+
+    /**
      * copy trigger.
      *
      * @param userId      user id
