@@ -20,6 +20,11 @@ package com.apitable.shared.util;
 
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import com.apitable.auth.enums.AuthException;
+import com.apitable.core.exception.BusinessException;
+import com.apitable.core.util.HttpContextUtil;
+import com.apitable.shared.context.SessionContext;
+import com.apitable.user.mapper.DeveloperMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
 
@@ -37,6 +42,21 @@ public class ApiHelper {
     public static String createKey() {
         return API_KEY_PREFIX + RandomUtil.randomString(
             RandomUtil.BASE_CHAR_NUMBER + RandomUtil.BASE_CHAR.toUpperCase(), 20);
+    }
+
+    /**
+     * Resolve the authenticated caller. A client-supplied user ID is never a credential.
+     */
+    public static Long requireUserId(HttpServletRequest request, DeveloperMapper developers) {
+        if (HttpContextUtil.hasSession()) {
+            return SessionContext.getUserId();
+        }
+        String apiKey = getApiKey(request);
+        Long userId = apiKey == null ? null : developers.selectUserIdByApiKey(apiKey);
+        if (userId == null) {
+            throw new BusinessException(AuthException.UNAUTHORIZED);
+        }
+        return userId;
     }
 
     /**

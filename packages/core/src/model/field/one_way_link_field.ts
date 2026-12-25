@@ -1,9 +1,7 @@
 import Joi from 'joi';
 import { Strings, t } from '../../exports/i18n';
 import { ICellValue } from 'model/record';
-import { createSelector } from 'reselect';
 import { IReduxState } from '../../exports/store/interfaces';
-import { ISnapshot } from '../../exports/store/interfaces';
 import { getCellValue } from 'modules/database/store/selectors/resource/datasheet/cell_calc';
 import { getCurrentView, getFieldMap }from 'modules/database/store/selectors/resource/datasheet/calc';
 import { getDatasheet, getSnapshot } from 'modules/database/store/selectors/resource/datasheet/base';
@@ -21,24 +19,9 @@ import { IOpenOneWayLinkFieldProperty } from 'types/open/open_field_read_types';
 import { IOpenFilterValueString } from 'types/open/open_filter_types';
 import { TextBaseField } from './text_base_field';
 import { getFieldDefaultProperty } from './const';
-export const getTextRecordMap =
-  createSelector<IReduxState, string | void, IReduxState | undefined, ISnapshot | undefined, { [text: string]: string }>(
-    [state => state, (state, datasheetId?: string | void) => getSnapshot(state, datasheetId)], (state, snapshot) => {
-      if (!snapshot) {
-        return {};
-      }
-      const fieldId = snapshot.meta.views[0]!.columns[0]!.fieldId;
-      const field = snapshot.meta.fieldMap[fieldId]!;
-      const textRecordMap = {};
-      Object.values(snapshot.recordMap).forEach(record => {
-        const value = getCellValue(state!, snapshot, record.id, fieldId);
-        const text = Field.bindContext(field, state!).cellValueToString(value);
-        if (text) {
-          textRecordMap[text] = record.id;
-        }
-      });
-      return textRecordMap;
-    });
+import { getTextRecordMap } from './link_field';
+
+export { getTextRecordMap } from './link_field';
 
 export class OneWayLinkField extends ArrayValueField {
   constructor(public override field: IOneWayLinkField, public override state: IReduxState) {
@@ -266,7 +249,7 @@ export class OneWayLinkField extends ArrayValueField {
     }
 
     // Try to find the same value as the primary key text from the association table, if found, create the association.
-    const textRecordMap = getTextRecordMap(this.state, this.field.property.foreignDatasheetId);
+    const textRecordMap = getTextRecordMap(this.state, this.field.property.foreignDatasheetId, this.field.property.limitToView);
     let texts = [stdValue.data.map(d => d.text).join(', ')];
     // Determine whether the current configuration item allows adding multiple associated records,
     // and if it is allowed, cut it according to ","

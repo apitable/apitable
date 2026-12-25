@@ -41,6 +41,27 @@ import { getBrowserDatabusApiEnabled } from './wasm';
 const baseURL = process.env.NEXT_PUBLIC_NEXT_API;
 
 /**
+ * Identifies the page a node read request comes from, so the server can check share/embed access.
+ * - shareId: share id or embed link id of the page
+ * - sourceId: the node the page shows, when the requested datasheet is linked from it
+ */
+export interface INodeAccessParams {
+  shareId?: string;
+  sourceId?: string;
+}
+
+const pickAccessParams = (access?: INodeAccessParams): INodeAccessParams => {
+  const params: INodeAccessParams = {};
+  if (access?.shareId) {
+    params.shareId = access.shareId;
+  }
+  if (access?.sourceId) {
+    params.sourceId = access.sourceId;
+  }
+  return params;
+};
+
+/**
  * get space datasheet pack
  * @param dstId
  * @param recordIds
@@ -186,11 +207,12 @@ export function getActivityList(resourceId: string, recId: string, params: IActi
  * @param uuids
  * @returns
  */
-export function fetchUserList<T>(nodeId: string, uuids: string[]) {
+export function fetchUserList<T>(nodeId: string, uuids: string[], access?: INodeAccessParams) {
   return axios.get<T>(urlcat(Url.GET_USER_LIST, { nodeId }), {
     baseURL,
     params: {
       uuids,
+      ...pickAccessParams(access),
     },
 
     // serialize params revisions: [1,2,3] to normal GET params revisons=1&revisions=2&revisions=3
@@ -206,8 +228,11 @@ export function fetchUserList<T>(nodeId: string, uuids: string[]) {
  * @param recordIds
  * @returns
  */
-export function fetchRecords(dstId: string, recordIds: string[]) {
-  return axios.post<IApiWrapper & { data: IGetRecords }>(urlcat(Url.READ_RECORDS, { dstId }), recordIds, { baseURL });
+export function fetchRecords(dstId: string, recordIds: string[], access?: INodeAccessParams) {
+  return axios.post<IApiWrapper & { data: IGetRecords }>(urlcat(Url.READ_RECORDS, { dstId }), recordIds, {
+    baseURL,
+    params: pickAccessParams(access),
+  });
 }
 
 /**
@@ -428,7 +453,7 @@ export const getCascaderData = ({ spaceId, datasheetId, linkedViewId, linkedFiel
   );
 
 // get cascader snapshot data
-export const getCascaderSnapshot = ({ datasheetId, fieldId, linkedFieldIds }: IGetTreeSelectSnapshotReq) =>
+export const getCascaderSnapshot = ({ datasheetId, fieldId, linkedFieldIds, shareId, sourceId }: IGetTreeSelectSnapshotReq) =>
   axios.get<IApiWrapper & { data: IGetTreeSelectSnapshotRes }>(
     urlcat(Url.CASCADER_SNAPSHOT, {
       datasheetId,
@@ -438,6 +463,7 @@ export const getCascaderSnapshot = ({ datasheetId, fieldId, linkedFieldIds }: IG
       baseURL,
       params: {
         linkedFieldIds,
+        ...pickAccessParams({ shareId, sourceId }),
       },
     },
   );

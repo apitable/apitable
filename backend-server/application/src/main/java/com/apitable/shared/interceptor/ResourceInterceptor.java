@@ -26,13 +26,11 @@ import cn.hutool.core.util.ArrayUtil;
 import com.apitable.auth.enums.AuthException;
 import com.apitable.core.exception.BusinessException;
 import com.apitable.core.util.ExceptionUtil;
-import com.apitable.core.util.HttpContextUtil;
 import com.apitable.shared.cache.bean.UserSpaceDto;
 import com.apitable.shared.cache.service.UserSpaceCacheService;
 import com.apitable.shared.component.ResourceDefinition;
 import com.apitable.shared.component.scanner.ApiResourceFactory;
 import com.apitable.shared.constants.ParamsConstants;
-import com.apitable.shared.context.SessionContext;
 import com.apitable.shared.holder.MemberHolder;
 import com.apitable.shared.holder.SpaceHolder;
 import com.apitable.shared.holder.UserHolder;
@@ -44,7 +42,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
@@ -86,22 +83,7 @@ public class ResourceInterceptor extends AbstractServletSupport implements Handl
             return true;
         }
 
-        Long userId;
-        if (!HttpContextUtil.hasSession()) {
-            // Get API KEY
-            String apiKey = ApiHelper.getApiKey(request);
-            if (StringUtils.isEmpty(apiKey)) {
-                userId = SessionContext.getUserIdFromRequest();
-            } else {
-                userId = developerMapper.selectUserIdByApiKey(apiKey);
-            }
-            if (userId == null) {
-                throw new BusinessException(AuthException.UNAUTHORIZED);
-            }
-        } else {
-            // UserId in Session Cookies
-            userId = SessionContext.getUserId();
-        }
+        Long userId = ApiHelper.requireUserId(request, developerMapper);
         UserHolder.set(userId);
 
         if (resourceDef.getRequiredPermission()) {

@@ -319,6 +319,20 @@ export const getNodeId = (state: IReduxState) => {
   return nodeId || '';
 };
 
+/**
+ * Params that let the server check share/embed access when a page reads node data directly
+ * (records by id, users, cascader snapshot). Empty for in-space and template pages.
+ */
+export const getNodeAccessParams = (state: IReduxState): { shareId?: string; sourceId?: string } => {
+  const { shareId, embedId } = state.pageParams;
+  const linkId = shareId || embedId;
+  if (!linkId) {
+    return {};
+  }
+  const sourceId = getNodeId(state) || state.pageParams.datasheetId;
+  return sourceId ? { shareId: linkId, sourceId } : { shareId: linkId };
+};
+
 export const getActiveNodePrivate = (state: IReduxState) => {
   const nodeId = getNodeId(state);
   return state.datasheetMap[nodeId]?.datasheet?.nodePrivate;

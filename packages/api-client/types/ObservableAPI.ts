@@ -3902,11 +3902,10 @@ export class ObservableInternalServiceDataTableFieldPermissionInterfaceApi {
     /**
      * get field permissions
      * @param nodeId node id
-     * @param userId user id
      * @param shareId share id
      */
-    public getFieldPermissionWithHttpInfo(nodeId: string, userId: string, shareId?: string, _options?: Configuration): Observable<HttpInfo<ResponseDataFieldPermissionView>> {
-        const requestContextPromise = this.requestFactory.getFieldPermission(nodeId, userId, shareId, _options);
+    public getFieldPermissionWithHttpInfo(nodeId: string, shareId?: string, _options?: Configuration): Observable<HttpInfo<ResponseDataFieldPermissionView>> {
+        const requestContextPromise = this.requestFactory.getFieldPermission(nodeId, shareId, _options);
 
         // build promise chain
         let middlewarePreObservable = from<RequestContext>(requestContextPromise);
@@ -3927,11 +3926,10 @@ export class ObservableInternalServiceDataTableFieldPermissionInterfaceApi {
     /**
      * get field permissions
      * @param nodeId node id
-     * @param userId user id
      * @param shareId share id
      */
-    public getFieldPermission(nodeId: string, userId: string, shareId?: string, _options?: Configuration): Observable<ResponseDataFieldPermissionView> {
-        return this.getFieldPermissionWithHttpInfo(nodeId, userId, shareId, _options).pipe(map((apiResponse: HttpInfo<ResponseDataFieldPermissionView>) => apiResponse.data));
+    public getFieldPermission(nodeId: string, shareId?: string, _options?: Configuration): Observable<ResponseDataFieldPermissionView> {
+        return this.getFieldPermissionWithHttpInfo(nodeId, shareId, _options).pipe(map((apiResponse: HttpInfo<ResponseDataFieldPermissionView>) => apiResponse.data));
     }
 
     /**

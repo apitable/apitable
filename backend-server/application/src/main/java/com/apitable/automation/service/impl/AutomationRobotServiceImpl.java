@@ -64,6 +64,7 @@ import com.apitable.template.enums.TemplateException;
 import com.apitable.user.service.IUserService;
 import com.apitable.user.vo.UserSimpleVO;
 import com.apitable.workspace.enums.NodeException;
+import com.apitable.workspace.enums.PermissionException;
 import com.apitable.workspace.service.INodeService;
 import com.apitable.workspace.vo.NodeInfo;
 import com.apitable.workspace.vo.NodeSimpleVO;
@@ -450,6 +451,24 @@ public class AutomationRobotServiceImpl implements IAutomationRobotService {
     public void checkRobotExists(String robotId) {
         ExceptionUtil.isTrue(SqlHelper.retBool(robotMapper.selectCountByRobotId(robotId)),
             AUTOMATION_ROBOT_NOT_EXIST);
+    }
+
+    @Override
+    public void checkRobotBelongToResource(String robotId, String resourceId) {
+        ExceptionUtil.isTrue(StrUtil.isNotBlank(robotId) && StrUtil.isNotBlank(resourceId)
+                && SqlHelper.retBool(
+                robotMapper.selectCountByRobotIdAndResourceId(robotId, resourceId)),
+            PermissionException.NODE_OPERATION_DENIED);
+    }
+
+    @Override
+    public String getResourceIdByRobotId(String robotId) {
+        if (StrUtil.isBlank(robotId)) {
+            return null;
+        }
+        List<String> resourceIds =
+            robotMapper.selectResourceIdsByRobotIds(Collections.singletonList(robotId));
+        return CollUtil.getFirst(resourceIds);
     }
 
     @Override

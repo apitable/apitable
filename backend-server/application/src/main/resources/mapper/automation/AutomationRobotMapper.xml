@@ -112,6 +112,14 @@
         AND is_deleted = 0
     </select>
 
+    <select id="selectCountByRobotIdAndResourceId" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM ${tablePrefix}automation_robot
+        WHERE robot_id = #{robotId}
+        AND resource_id = #{resourceId}
+        AND is_deleted = 0
+    </select>
+
     <update id="updateUpdatedByRobotId">
         UPDATE ${tablePrefix}automation_robot
         SET updated_by = #{updatedBy}, updated_at = CURRENT_TIMESTAMP()

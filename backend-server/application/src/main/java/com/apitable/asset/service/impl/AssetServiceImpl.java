@@ -61,6 +61,7 @@ import com.apitable.shared.cache.service.SpaceCapacityCacheService;
 import com.apitable.shared.config.properties.ConstProperties;
 import com.apitable.shared.config.properties.ConstProperties.OssBucketInfo;
 import com.apitable.shared.util.ApiHelper;
+import com.apitable.shared.util.OutboundUrlValidator;
 import com.apitable.shared.util.PdfToImageUtil;
 import com.apitable.space.dto.SpaceAssetDTO;
 import com.apitable.space.mapper.SpaceAssetMapper;
@@ -465,7 +466,8 @@ public class AssetServiceImpl extends ServiceImpl<AssetMapper, AssetEntity>
         log.info("URL upload attachment");
         try {
             URL url = URLUtil.url(attachUrlOpRo.getUrl());
-            HttpURLConnection urlConnection = (HttpURLConnection) url.openConnection();
+            // url comes from the client: block internal targets (SSRF), including redirects
+            HttpURLConnection urlConnection = OutboundUrlValidator.openConnection(url);
             InputStream inputStream = urlConnection.getInputStream();
             String fileName = StrUtil.subAfter(attachUrlOpRo.getUrl(), StrUtil.SLASH, true);
             String mimeType;

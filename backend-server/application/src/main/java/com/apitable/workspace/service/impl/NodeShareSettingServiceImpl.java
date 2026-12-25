@@ -18,13 +18,16 @@
 
 package com.apitable.workspace.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.apitable.control.infrastructure.permission.NodePermission;
 import com.apitable.core.util.ExceptionUtil;
 import com.apitable.workspace.entity.NodeShareSettingEntity;
 import com.apitable.workspace.enums.NodeException;
+import com.apitable.workspace.facade.NodeFacade;
 import com.apitable.workspace.mapper.NodeShareSettingMapper;
 import com.apitable.workspace.service.INodeShareSettingService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -36,6 +39,9 @@ import org.springframework.stereotype.Service;
 public class NodeShareSettingServiceImpl
     extends ServiceImpl<NodeShareSettingMapper, NodeShareSettingEntity>
     implements INodeShareSettingService {
+
+    @Resource
+    private NodeFacade nodeFacade;
 
     @Override
     public String getSpaceId(String shareId) {
@@ -62,6 +68,31 @@ public class NodeShareSettingServiceImpl
             return NodePermission.EDIT_NODE;
         }
         if (entity.getAllowSave()) {
+            return NodePermission.EXPORT_NODE;
+        }
+        return NodePermission.READ_NODE;
+    }
+
+    @Override
+    public NodePermission getPermissionByShareIdAndResourceId(String shareId,
+                                                              String resourceId) {
+        if (StrUtil.hasBlank(shareId, resourceId)) {
+            return null;
+        }
+        NodeShareSettingEntity setting = baseMapper.selectByShareId(shareId);
+        if (setting == null || !Boolean.TRUE.equals(setting.getIsEnabled())
+            || StrUtil.isBlank(setting.getNodeId())) {
+            return null;
+        }
+        // the share link only grants access to the shared node and its descendants
+        if (!nodeFacade.contains(setting.getNodeId(), resourceId)) {
+            log.warn("Share [{}] does not cover resource [{}]", shareId, resourceId);
+            return null;
+        }
+        if (Boolean.TRUE.equals(setting.getAllowEdit())) {
+            return NodePermission.EDIT_NODE;
+        }
+        if (Boolean.TRUE.equals(setting.getAllowSave())) {
             return NodePermission.EXPORT_NODE;
         }
         return NodePermission.READ_NODE;

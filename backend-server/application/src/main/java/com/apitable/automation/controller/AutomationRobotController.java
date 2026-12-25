@@ -144,6 +144,7 @@ public class AutomationRobotController {
         iPermissionService.checkPermissionBySessionOrShare(resourceId, shareId,
             NodePermission.READ_NODE,
             status -> ExceptionUtil.isTrue(status, PermissionException.NODE_OPERATION_DENIED));
+        iAutomationRobotService.checkRobotBelongToResource(robotId, resourceId);
         AutomationVO vo = iAutomationRobotService.getRobotByRobotId(robotId);
         if (resourceId.startsWith(IdRulePrefixEnum.AUTOMATION.getIdRulePrefixEnum())) {
             vo.setDescription(nodeDescMapper.selectDescriptionByNodeId(resourceId));
@@ -172,10 +173,12 @@ public class AutomationRobotController {
         @RequestBody UpdateRobotRO data,
         @RequestParam(name = "shareId", required = false) String shareId
     ) {
-        Long userId = SessionContext.getUserId();
-        iPermissionService.checkPermissionBySessionOrShare(resourceId, shareId,
+        final Long userId = SessionContext.getUserId();
+        // editing automation via share link is not allowed, always check member permission
+        iPermissionService.checkPermissionBySessionOrShare(resourceId, null,
             NodePermission.EDIT_NODE,
             status -> ExceptionUtil.isTrue(status, PermissionException.NODE_OPERATION_DENIED));
+        iAutomationRobotService.checkRobotBelongToResource(robotId, resourceId);
         boolean result = iAutomationRobotService.update(robotId, userId, data);
         if (result && StrUtil.isNotBlank(data.getName())
             && resourceId.startsWith(IdRulePrefixEnum.AUTOMATION.getIdRulePrefixEnum())) {
@@ -207,6 +210,7 @@ public class AutomationRobotController {
         iPermissionService.checkPermissionBySessionOrShare(resourceId, null,
             NodePermission.MANAGE_NODE,
             status -> ExceptionUtil.isTrue(status, PermissionException.NODE_OPERATION_DENIED));
+        iAutomationRobotService.checkRobotBelongToResource(robotId, resourceId);
         iAutomationRobotService.deleteRobot(robotId, userId);
         if (resourceId.startsWith(IdRulePrefixEnum.AUTOMATION.getIdRulePrefixEnum())) {
             String spaceId = iNodeService.getSpaceIdByNodeId(resourceId);
@@ -222,13 +226,24 @@ public class AutomationRobotController {
      * @param taskId task id
      * @return {@link ResponseData}
      */
-    @GetResource(path = "/run-history/{taskId}", requiredPermission = false, requiredLogin = false)
+    @GetResource(path = "/run-history/{taskId}", requiredPermission = false)
     @Parameter(name = "taskId", description = "task id", required = true, schema = @Schema(type = "string"), in = ParameterIn.PATH, example = "123****")
     @Operation(summary = "Get automation run history task details")
     @ApiResponses(@ApiResponse(responseCode = "200", useReturnTypeSchema = true))
     public ResponseData<AutomationRunTaskVO> getRunHistoryTaskDetail(
         @PathVariable String taskId) {
-        return ResponseData.success(iAutomationRunHistoryService.getByTaskDetail(taskId));
+        AutomationRunTaskVO vo = iAutomationRunHistoryService.getByTaskDetail(taskId);
+        if (vo == null) {
+            return ResponseData.success(null);
+        }
+        // the task detail contains trigger/action input and output, check node permission
+        String resourceId = iAutomationRobotService.getResourceIdByRobotId(vo.getRobotId());
+        ExceptionUtil.isTrue(StrUtil.isNotBlank(resourceId),
+            PermissionException.NODE_OPERATION_DENIED);
+        iPermissionService.checkPermissionBySessionOrShare(resourceId, null,
+            NodePermission.READ_NODE,
+            status -> ExceptionUtil.isTrue(status, PermissionException.NODE_OPERATION_DENIED));
+        return ResponseData.success(vo);
     }
 
     /**
@@ -261,6 +276,7 @@ public class AutomationRobotController {
         iPermissionService.checkPermissionBySessionOrShare(resourceId, shareId,
             NodePermission.READ_NODE,
             status -> ExceptionUtil.isTrue(status, PermissionException.NODE_OPERATION_DENIED));
+        iAutomationRobotService.checkRobotBelongToResource(robotId, resourceId);
         String spaceId = iNodeService.getSpaceIdByNodeId(resourceId);
         Page<Void> page = Page.of(pageNum, pageSize);
         return ResponseData.success(
@@ -286,10 +302,12 @@ public class AutomationRobotController {
         @RequestBody @Valid CreateTriggerRO data,
         @RequestParam(name = "shareId", required = false) String shareId
     ) {
-        Long userId = SessionContext.getUserId();
-        iPermissionService.checkPermissionBySessionOrShare(resourceId, shareId,
+        final Long userId = SessionContext.getUserId();
+        // editing automation via share link is not allowed, always check member permission
+        iPermissionService.checkPermissionBySessionOrShare(resourceId, null,
             NodePermission.EDIT_NODE,
             status -> ExceptionUtil.isTrue(status, PermissionException.NODE_OPERATION_DENIED));
+        iAutomationRobotService.checkRobotBelongToResource(data.getRobotId(), resourceId);
         String spaceId = iNodeService.getSpaceIdByNodeId(resourceId);
         return ResponseData.success(iAutomationTriggerService.create(userId, spaceId, data));
     }
@@ -315,10 +333,13 @@ public class AutomationRobotController {
         @RequestBody @Valid UpdateTriggerRO data,
         @RequestParam(name = "shareId", required = false) String shareId
     ) {
-        Long userId = SessionContext.getUserId();
-        iPermissionService.checkPermissionBySessionOrShare(resourceId, shareId,
+        final Long userId = SessionContext.getUserId();
+        // editing automation via share link is not allowed, always check member permission
+        iPermissionService.checkPermissionBySessionOrShare(resourceId, null,
             NodePermission.EDIT_NODE,
             status -> ExceptionUtil.isTrue(status, PermissionException.NODE_OPERATION_DENIED));
+        iAutomationRobotService.checkRobotBelongToResource(data.getRobotId(), resourceId);
+        iAutomationTriggerService.checkTriggerBelongToRobot(data.getRobotId(), triggerId);
         String spaceId = iNodeService.getSpaceIdByNodeId(resourceId);
         return ResponseData.success(
             iAutomationTriggerService.update(userId, triggerId, spaceId, data));
@@ -344,10 +365,12 @@ public class AutomationRobotController {
                                             @PathVariable String triggerId,
                                             @RequestParam(name = "robotId") String robotId
     ) {
-        Long userId = SessionContext.getUserId();
+        final Long userId = SessionContext.getUserId();
         iPermissionService.checkPermissionBySessionOrShare(resourceId, null,
             NodePermission.EDIT_NODE,
             status -> ExceptionUtil.isTrue(status, PermissionException.NODE_OPERATION_DENIED));
+        iAutomationRobotService.checkRobotBelongToResource(robotId, resourceId);
+        iAutomationTriggerService.checkTriggerBelongToRobot(robotId, triggerId);
         iAutomationTriggerService.deleteByTriggerId(robotId, triggerId, userId);
         return ResponseData.success();
     }
@@ -372,10 +395,12 @@ public class AutomationRobotController {
         @RequestBody @Valid CreateActionRO data,
         @RequestParam(name = "shareId", required = false) String shareId
     ) {
-        Long userId = SessionContext.getUserId();
-        iPermissionService.checkPermissionBySessionOrShare(resourceId, shareId,
+        final Long userId = SessionContext.getUserId();
+        // editing automation via share link is not allowed, always check member permission
+        iPermissionService.checkPermissionBySessionOrShare(resourceId, null,
             NodePermission.EDIT_NODE,
             status -> ExceptionUtil.isTrue(status, PermissionException.NODE_OPERATION_DENIED));
+        iAutomationRobotService.checkRobotBelongToResource(data.getRobotId(), resourceId);
         return ResponseData.success(
             iAutomationActionService.createByDatabus(userId, data));
 
@@ -402,10 +427,13 @@ public class AutomationRobotController {
         @RequestBody UpdateActionRO data,
         @RequestParam(name = "shareId", required = false) String shareId
     ) {
-        Long userId = SessionContext.getUserId();
-        iPermissionService.checkPermissionBySessionOrShare(resourceId, shareId,
+        final Long userId = SessionContext.getUserId();
+        // editing automation via share link is not allowed, always check member permission
+        iPermissionService.checkPermissionBySessionOrShare(resourceId, null,
             NodePermission.EDIT_NODE,
             status -> ExceptionUtil.isTrue(status, PermissionException.NODE_OPERATION_DENIED));
+        iAutomationRobotService.checkRobotBelongToResource(data.getRobotId(), resourceId);
+        iAutomationActionService.checkActionBelongToRobot(data.getRobotId(), actionId);
         return ResponseData.success(
             iAutomationActionService.updateByDatabus(actionId, userId, data));
     }
@@ -429,10 +457,12 @@ public class AutomationRobotController {
     public ResponseData<Void> deleteAction(@PathVariable String resourceId,
                                            @PathVariable String actionId,
                                            @RequestParam(name = "robotId") String robotId) {
-        Long userId = SessionContext.getUserId();
+        final Long userId = SessionContext.getUserId();
         iPermissionService.checkPermissionBySessionOrShare(resourceId, null,
             NodePermission.EDIT_NODE,
             status -> ExceptionUtil.isTrue(status, PermissionException.NODE_OPERATION_DENIED));
+        iAutomationRobotService.checkRobotBelongToResource(robotId, resourceId);
+        iAutomationActionService.checkActionBelongToRobot(robotId, actionId);
         iAutomationActionService.deleteByDatabus(robotId, actionId, userId);
         return ResponseData.success();
     }

@@ -17,7 +17,7 @@
  */
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsOptional } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
 import { stringToArray } from 'shared/helpers/fusion.helper';
 
 export class CascaderSnapshotQueryRo {
@@ -28,5 +28,15 @@ export class CascaderSnapshotQueryRo {
   })
   @Transform(value => stringToArray(value), { toClassOnly: true })
   @IsOptional()
-  linkedFieldIds!: string[];
+    linkedFieldIds!: string[];
+
+  @ApiProperty({ type: String, required: false, description: 'share id or embed link id of the page' })
+  @IsOptional()
+  @IsString()
+    shareId?: string;
+
+  @ApiProperty({ type: String, required: false, description: 'node shown by the page, when the datasheet is linked from it' })
+  @IsOptional()
+  @IsString()
+    sourceId?: string;
 }

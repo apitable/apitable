@@ -22,4 +22,4 @@ services:
 
   databus-server:
     ports:
-      - "8625:8625"
+      - "127.0.0.1:8625:8625"

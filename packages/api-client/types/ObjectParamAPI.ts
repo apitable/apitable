@@ -3567,12 +3567,6 @@ export interface InternalServiceDataTableFieldPermissionInterfaceApiGetFieldPerm
      */
     nodeId: string
     /**
-     * user id
-     * @type string
-     * @memberof InternalServiceDataTableFieldPermissionInterfaceApigetFieldPermission
-     */
-    userId: string
-    /**
      * share id
      * @type string
      * @memberof InternalServiceDataTableFieldPermissionInterfaceApigetFieldPermission
@@ -3619,7 +3613,7 @@ export class ObjectInternalServiceDataTableFieldPermissionInterfaceApi {
      * @param param the request object
      */
     public getFieldPermissionWithHttpInfo(param: InternalServiceDataTableFieldPermissionInterfaceApiGetFieldPermissionRequest, options?: Configuration): Promise<HttpInfo<ResponseDataFieldPermissionView>> {
-        return this.api.getFieldPermissionWithHttpInfo(param.nodeId, param.userId, param.shareId,  options).toPromise();
+        return this.api.getFieldPermissionWithHttpInfo(param.nodeId, param.shareId,  options).toPromise();
     }
 
     /**
@@ -3627,7 +3621,7 @@ export class ObjectInternalServiceDataTableFieldPermissionInterfaceApi {
      * @param param the request object
      */
     public getFieldPermission(param: InternalServiceDataTableFieldPermissionInterfaceApiGetFieldPermissionRequest, options?: Configuration): Promise<ResponseDataFieldPermissionView> {
-        return this.api.getFieldPermission(param.nodeId, param.userId, param.shareId,  options).toPromise();
+        return this.api.getFieldPermission(param.nodeId, param.shareId,  options).toPromise();
     }
 
     /**

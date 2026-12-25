@@ -86,6 +86,14 @@ public interface IAutomationActionService {
     void deleteByDatabus(String robotId, String actionId, Long userId);
 
     /**
+     * check the action belongs to the robot.
+     *
+     * @param robotId  robot id
+     * @param actionId action id
+     */
+    void checkActionBelongToRobot(String robotId, String actionId);
+
+    /**
      * handle action input, replace password.
      *
      * @param input input

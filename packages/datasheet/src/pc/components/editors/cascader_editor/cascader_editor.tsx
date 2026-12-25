@@ -1,8 +1,9 @@
 import classNames from 'classnames';
 import { memo, forwardRef, ForwardRefRenderFunction, useImperativeHandle, useState, useEffect, useCallback, useRef } from 'react';
 import * as React from 'react';
-import { string2Segment, ILinkedField, DatasheetApi, ISegment, ICascaderNode } from '@apitable/core';
+import { string2Segment, ILinkedField, DatasheetApi, ISegment, ICascaderNode, Selectors } from '@apitable/core';
 import { Cascader } from 'pc/components/cascader';
+import { store } from 'pc/store';
 import { mapTreeNodesRecursively, ICascaderOption } from 'pc/utils';
 import { IBaseEditorProps, IEditor } from '../interface';
 import { PopStructure } from '../pop_structure';
@@ -42,6 +43,7 @@ const CascaderEditorBase: ForwardRefRenderFunction<IEditor, ICascaderEditorProps
       datasheetId,
       fieldId: field.id,
       linkedFieldIds: field.property.linkedFields.map((linkedField: ILinkedField) => linkedField.id),
+      ...Selectors.getNodeAccessParams(store.getState()),
     });
 
     const nodes: ICascaderNode[] = res?.data?.data?.treeSelectNodes || [];

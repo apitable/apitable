@@ -113,6 +113,34 @@ export class NodeService {
     }
   }
 
+  /**
+   * Check that a logged-in user can read the node: the user must belong to the node's space
+   * and have read permission on it. Throws if not logged in.
+   *
+   * @returns the user id
+   */
+  @Span()
+  async checkUserCanReadNode(nodeId: string, auth: IAuthHeader): Promise<string> {
+    return await this.checkUserNodePermission(nodeId, auth, 'readable');
+  }
+
+  /**
+   * Check that a logged-in user has the given permission on the node: the user must belong to
+   * the node's space and the node permission flag must be true. Throws if not logged in.
+   *
+   * @returns the user id
+   */
+  @Span()
+  async checkUserNodePermission(nodeId: string, auth: IAuthHeader, permission: 'readable' | 'editable' | 'manageable'): Promise<string> {
+    const { userId } = await this.nodePermissionService.getMe(auth);
+    await this.checkUserForNode(userId, nodeId);
+    const nodePermission = await this.nodePermissionService.getNodeRole(nodeId, auth);
+    if (!nodePermission?.[permission]) {
+      throw new ServerException(PermissionException.ACCESS_DENIED);
+    }
+    return userId;
+  }
+
   @Span()
   async getMainNodeId(nodeId: string): Promise<string> {
     const raw = await this.nodeRelRepository.selectMainNodeIdByRelNodeId(nodeId);

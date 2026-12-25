@@ -2678,22 +2678,20 @@ export class PromiseInternalServiceDataTableFieldPermissionInterfaceApi {
     /**
      * get field permissions
      * @param nodeId node id
-     * @param userId user id
      * @param shareId share id
      */
-    public getFieldPermissionWithHttpInfo(nodeId: string, userId: string, shareId?: string, _options?: Configuration): Promise<HttpInfo<ResponseDataFieldPermissionView>> {
-        const result = this.api.getFieldPermissionWithHttpInfo(nodeId, userId, shareId, _options);
+    public getFieldPermissionWithHttpInfo(nodeId: string, shareId?: string, _options?: Configuration): Promise<HttpInfo<ResponseDataFieldPermissionView>> {
+        const result = this.api.getFieldPermissionWithHttpInfo(nodeId, shareId, _options);
         return result.toPromise();
     }
 
     /**
      * get field permissions
      * @param nodeId node id
-     * @param userId user id
      * @param shareId share id
      */
-    public getFieldPermission(nodeId: string, userId: string, shareId?: string, _options?: Configuration): Promise<ResponseDataFieldPermissionView> {
-        const result = this.api.getFieldPermission(nodeId, userId, shareId, _options);
+    public getFieldPermission(nodeId: string, shareId?: string, _options?: Configuration): Promise<ResponseDataFieldPermissionView> {
+        const result = this.api.getFieldPermission(nodeId, shareId, _options);
         return result.toPromise();
     }
 

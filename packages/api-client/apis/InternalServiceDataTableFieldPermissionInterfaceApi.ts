@@ -65,21 +65,14 @@ export class InternalServiceDataTableFieldPermissionInterfaceApiRequestFactory e
     /**
      * get field permissions
      * @param nodeId node id
-     * @param userId user id
      * @param shareId share id
      */
-    public async getFieldPermission(nodeId: string, userId: string, shareId?: string, _options?: Configuration): Promise<RequestContext> {
+    public async getFieldPermission(nodeId: string, shareId?: string, _options?: Configuration): Promise<RequestContext> {
         let _config = _options || this.configuration;
 
         // verify required parameter 'nodeId' is not null or undefined
         if (nodeId === null || nodeId === undefined) {
             throw new RequiredError("InternalServiceDataTableFieldPermissionInterfaceApi", "getFieldPermission", "nodeId");
-        }
-
-
-        // verify required parameter 'userId' is not null or undefined
-        if (userId === null || userId === undefined) {
-            throw new RequiredError("InternalServiceDataTableFieldPermissionInterfaceApi", "getFieldPermission", "userId");
         }
 
 
@@ -95,11 +88,6 @@ export class InternalServiceDataTableFieldPermissionInterfaceApiRequestFactory e
         // Query Params
         if (shareId !== undefined) {
             requestContext.setQueryParam("shareId", ObjectSerializer.serialize(shareId, "string", ""));
-        }
-
-        // Query Params
-        if (userId !== undefined) {
-            requestContext.setQueryParam("userId", ObjectSerializer.serialize(userId, "string", ""));
         }
 
 

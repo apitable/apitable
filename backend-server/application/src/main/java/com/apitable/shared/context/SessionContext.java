@@ -23,16 +23,12 @@ import cn.hutool.core.util.StrUtil;
 import com.apitable.auth.enums.AuthException;
 import com.apitable.core.exception.BusinessException;
 import com.apitable.core.util.HttpContextUtil;
-import com.apitable.shared.constants.ParamsConstants;
 import com.apitable.shared.constants.SessionAttrConstants;
 import com.apitable.shared.holder.UserHolder;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import java.util.Collections;
-import java.util.List;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.session.FindByIndexNameSessionRepository;
 
 /**
@@ -42,14 +38,7 @@ import org.springframework.session.FindByIndexNameSessionRepository;
  *
  * @author Shawn Deng
  */
-@Slf4j
 public class SessionContext {
-
-    private static final List<String> SUPPORTED_URLS;
-
-    static {
-        SUPPORTED_URLS = Collections.singletonList("/internal/node");
-    }
 
     /**
      * set external id to session.
@@ -67,37 +56,6 @@ public class SessionContext {
     }
 
     /**
-     * get http user id from http request parameter.
-     * Only the agreed api can be called.
-     */
-    public static Long getUserIdFromRequest() {
-        HttpServletRequest request = HttpContextUtil.getRequest();
-        if (!isSupportIdInParameter(request.getContextPath(), request.getRequestURI())) {
-            return null;
-        }
-        String userIdStr = request.getParameter(ParamsConstants.USER_ID_PARAMETER);
-        if (userIdStr != null) {
-            try {
-                return Long.parseLong(userIdStr);
-            } catch (NumberFormatException e) {
-                log.error("get user id from request error", e);
-            }
-        }
-        return null;
-    }
-
-
-    /**
-     * Whether url supports getting user id from query parameter.
-     *
-     * @param url api url
-     */
-    private static boolean isSupportIdInParameter(String prefix, String url) {
-        return url != null && SUPPORTED_URLS.stream()
-            .anyMatch(s -> url.startsWith(prefix + s));
-    }
-
-    /**
      * get the user id in the session.
      *
      * @return UserId
@@ -105,10 +63,6 @@ public class SessionContext {
     public static Long getUserId() {
         Long userId = UserHolder.get();
         if (userId == null) {
-            userId = getUserIdFromRequest();
-            if (userId != null) {
-                return userId;
-            }
             HttpSession session = getSession(false);
             Object value = session.getAttribute(SessionAttrConstants.LOGIN_USER_ID);
             if (value == null) {

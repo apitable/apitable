@@ -46,6 +46,7 @@ import com.apitable.shared.config.properties.LimitProperties;
 import com.apitable.shared.util.IdUtil;
 import com.apitable.starter.databus.client.api.AutomationDaoApiApi;
 import com.apitable.starter.databus.client.model.AutomationTriggerSO;
+import com.apitable.workspace.enums.PermissionException;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import jakarta.annotation.Resource;
 import java.math.BigInteger;
@@ -166,6 +167,14 @@ public class AutomationTriggerServiceImpl implements IAutomationTriggerService {
         }
         triggerMapper.deleteById(trigger.getId());
         iAutomationRobotService.updateUpdaterByRobotId(robotId, userId);
+    }
+
+    @Override
+    public void checkTriggerBelongToRobot(String robotId, String triggerId) {
+        AutomationTriggerEntity trigger = triggerMapper.selectByTriggerId(triggerId);
+        ExceptionUtil.isNotNull(trigger, AUTOMATION_TRIGGER_NOT_EXIST);
+        ExceptionUtil.isTrue(StrUtil.equals(trigger.getRobotId(), robotId),
+            PermissionException.NODE_OPERATION_DENIED);
     }
 
     @Override

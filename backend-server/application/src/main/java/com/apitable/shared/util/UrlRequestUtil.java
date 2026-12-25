@@ -60,7 +60,9 @@ public class UrlRequestUtil {
     private static final Headers DEFAULT_HEADERS;
 
     static {
-        HTTP_CLIENT = new OkHttpClient.Builder().build();
+        HTTP_CLIENT = new OkHttpClient.Builder()
+            .addNetworkInterceptor(OutboundUrlValidator.NETWORK_GUARD)
+            .build();
         Dispatcher dispatcher = HTTP_CLIENT.dispatcher();
         dispatcher.setMaxRequests(32);
         DEFAULT_HEADERS = new Headers.Builder()

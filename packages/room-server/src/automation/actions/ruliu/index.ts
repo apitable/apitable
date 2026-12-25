@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import fetch from 'node-fetch';
+import { safeFetch } from 'shared/helpers/outbound.helper';
 import { ResponseStatusCodeEnums } from '../enum/response.status.code.enums';
 import { IActionResponse, IErrorResponse } from '../interface/action.response';
 
@@ -57,7 +57,7 @@ export async function sendRuLiuMsg(request: IRuLiuMsgRequest): Promise<IActionRe
   }
   try {
     const targetUrl = `${baseUrl}${webhookUrl}`;
-    const res = await fetch(targetUrl, {
+    const res = await safeFetch(targetUrl, {
       body: JSON.stringify(data),
       method: 'POST',
       headers: {

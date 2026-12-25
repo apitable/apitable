@@ -32,7 +32,7 @@ export class InternalServiceFieldServiceInterfaceApiRequestFactory extends BaseA
 
 
         // Path Params
-        const localVarPath = '/internal/field/url/awareContents';
+        const localVarPath = '/field/url/awareContents';
 
         // Make Request Context
         const requestContext = _config.baseServer.makeRequestContext(localVarPath, HttpMethod.POST);

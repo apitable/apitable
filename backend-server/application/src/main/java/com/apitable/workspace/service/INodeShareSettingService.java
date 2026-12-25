@@ -50,4 +50,15 @@ public interface INodeShareSettingService extends IService<NodeShareSettingEntit
      * @return NodePermission
      */
     NodePermission getPermissionByShareId(String shareId);
+
+    /**
+     * Get the permission a share link grants on the given resource.
+     * The share must be enabled and must cover the resource, meaning the resource is the
+     * shared node itself or one of its descendants.
+     *
+     * @param shareId    share id
+     * @param resourceId resource (node) id being accessed
+     * @return permission granted by the share, or null if the share does not cover the resource
+     */
+    NodePermission getPermissionByShareIdAndResourceId(String shareId, String resourceId);
 }

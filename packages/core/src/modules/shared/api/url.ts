@@ -73,8 +73,8 @@ export const GET_LABS_FEATURE = 'user/labs/features';
 export const GET_LABS_FEATURE_LIST = 'labs/features';
 
 // Get URL related information, used for URL column identification
-export const GET_URL_META = '/internal/field/url/awareContent';
-export const GET_URL_META_BATCH = '/internal/field/url/awareContents';
+export const GET_URL_META = '/field/url/awareContent';
+export const GET_URL_META_BATCH = '/field/url/awareContents';
 
 // Attachment direct upload
 export const UPLOAD_PRESIGNED_URL = '/asset/upload/preSignedUrl';

@@ -167,10 +167,10 @@ public class PermissionServiceImpl implements IPermissionService {
                                                 NodePermission permission,
                                                 Consumer<Boolean> consumer) {
         if (StrUtil.isNotBlank(shareId)) {
-            // check share permission
+            // the share must be enabled and cover the resource (itself or a descendant)
             NodePermission sharePermission =
-                iNodeShareSettingService.getPermissionByShareId(shareId);
-            consumer.accept(sharePermission.equals(permission));
+                iNodeShareSettingService.getPermissionByShareIdAndResourceId(shareId, resourceId);
+            consumer.accept(isGrantedByShare(sharePermission, permission));
         } else {
             Long userId = SessionContext.getUserId();
             String spaceId = iNodeService.getSpaceIdByNodeId(resourceId);
@@ -178,6 +178,24 @@ public class PermissionServiceImpl implements IPermissionService {
             // check whether the node has the specified operation permission
             controlTemplate.checkNodePermission(memberId, resourceId, permission, consumer);
         }
+    }
+
+    /**
+     * Whether a share permission satisfies the required permission.
+     * A share never grants more than editing, so management permissions are always denied.
+     */
+    static boolean isGrantedByShare(NodePermission granted, NodePermission required) {
+        if (granted == null || required == null) {
+            return false;
+        }
+        if (granted == required) {
+            return true;
+        }
+        // EDIT_NODE > EXPORT_NODE (allow save) > READ_NODE
+        if (required == NodePermission.READ_NODE) {
+            return granted == NodePermission.EXPORT_NODE || granted == NodePermission.EDIT_NODE;
+        }
+        return required == NodePermission.EXPORT_NODE && granted == NodePermission.EDIT_NODE;
     }
 
     private DatasheetPermissionView getEmptyPermissionView(Long userId, String uuid, Long memberId,

@@ -17,28 +17,28 @@
  */
 
 import { Body, Controller, Headers, Param, Patch, Post } from '@nestjs/common';
-import { UserService } from 'user/services/user.service';
 import { AutomationTriggerRepository } from '../repositories/automation.trigger.repository';
 import { TriggerCreateRo } from '../ros/trigger.create.ro';
+import { AutomationAccessService } from '../services/automation.access.service';
 import { TriggerEventHelper } from 'automation/events/helpers/trigger.event.helper';
 
 @Controller(['nest/v1/robots/triggers', 'nest/v1/automation/triggers'])
 export class RobotTriggerController {
   constructor(
     private readonly automationTriggerRepository: AutomationTriggerRepository,
-    private readonly userService: UserService,
+    private readonly automationAccessService: AutomationAccessService,
     private readonly triggerEventHelper: TriggerEventHelper,
   ) { }
 
   @Post(['/'])
   async createTrigger(@Body() trigger: TriggerCreateRo, @Headers('cookie') cookie: string) {
-    const user = await this.userService.getMe({ cookie });
+    const userId = await this.automationAccessService.checkRobot(trigger.robotId, { cookie }, 'editable');
     let resourceId = '';
     if (trigger.input) {
       const triggerInput = this.triggerEventHelper.renderInput(trigger.input);
       resourceId = triggerInput?.datasheetId || triggerInput?.formId || '';
     }
-    return this.automationTriggerRepository.createTrigger(trigger, user.userId, resourceId);
+    return this.automationTriggerRepository.createTrigger(trigger, userId, resourceId);
   }
 
   @Patch(['/:triggerId'])
@@ -47,7 +47,7 @@ export class RobotTriggerController {
     @Param('triggerId') triggerId: string,
     @Body() data: { triggerTypeId?: string, input?: object }
   ) {
-    const { userId } = await this.userService.getMe({ cookie });
+    const userId = await this.automationAccessService.checkTrigger(triggerId, { cookie }, 'editable');
     if (data.triggerTypeId) {
       return this.automationTriggerRepository.changeTriggerTypeId(triggerId, data.triggerTypeId, userId);
     }

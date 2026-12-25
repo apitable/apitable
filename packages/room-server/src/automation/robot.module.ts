@@ -40,6 +40,7 @@ import { AutomationRunHistoryRepository } from './repositories/automation.run.hi
 import { AutomationServiceRepository } from './repositories/automation.service.repository';
 import { AutomationTriggerRepository } from './repositories/automation.trigger.repository';
 import { AutomationTriggerTypeRepository } from './repositories/automation.trigger.type.repository';
+import { AutomationAccessService } from './services/automation.access.service';
 import { AutomationService } from './services/automation.service';
 import { RobotActionService } from './services/robot.action.service';
 import { RobotRobotService } from './services/robot.robot.service';
@@ -73,6 +74,7 @@ import { RobotTriggerTypeService } from './services/robot.trigger.type.service';
   ],
   providers: [
     AutomationService,
+    AutomationAccessService,
     RobotTriggerService,
     RobotTriggerTypeService,
     FormSubmittedListener,

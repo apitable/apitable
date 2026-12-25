@@ -1100,7 +1100,7 @@ export class CellHelper extends KonvaDrawer {
           })
           .finally(() => httpCache.del(cacheKey));
       } else {
-        DatasheetApi.fetchUserList(datasheetId!, cellValue as string[])
+        DatasheetApi.fetchUserList(datasheetId!, cellValue as string[], Selectors.getNodeAccessParams(state))
           .then((res) => {
             const {
               data: { data: resData, success },

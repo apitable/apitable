@@ -31,9 +31,18 @@ import { ApiResponse } from 'fusion/vos/api.response';
 import { RecordHistoryTypeEnum } from 'shared/enums/record.history.enum';
 import { PermissionException, ServerException } from 'shared/exception';
 import { ResourceDataInterceptor } from 'database/resource/middleware/resource.data.interceptor';
+import type { IAuthHeader } from 'shared/interfaces';
+import { filterChangesetFields } from '../services/changeset.fields';
 import type { ChangesetView, DatasheetPack } from '../../interfaces';
 import type { RecordHistoryQueryRo } from '../../datasheet/ros/record.history.query.ro';
 import type { RecordHistoryVo } from '../vos/record.history.vo';
+
+interface ChangesetQuery {
+  sourceId?: string;
+  resourceType: ResourceType | string;
+  startRevision: number | string;
+  endRevision: number | string;
+}
 
 @Controller('nest/v1')
 export class ResourceController {
@@ -53,37 +62,74 @@ export class ResourceController {
   async getChangesetList(
     @Headers('cookie') cookie: string,
     @Param('resourceId') resourceId: string,
-    @Query() query: { sourceId: string; resourceType: ResourceType; startRevision: number; endRevision: number },
+    @Query() query: ChangesetQuery,
   ): Promise<ChangesetView[]> {
-    // check if the user belongs to this space
     const { userId } = await this.userService.getMe({ cookie });
     await this.nodeService.checkUserForNode(userId, resourceId);
-    // check the user has the privileges of the node
-    await this.nodeService.checkNodePermission(query.sourceId || resourceId, { cookie });
-    await this.resourceService.checkResourceEntry(resourceId, query.resourceType, query.sourceId);
-    if (query.endRevision - query.startRevision > 100) {
-      throw new ServerException(PermissionException.OPERATION_DENIED);
-    }
-    return await this.changesetService.getChangesetList(resourceId, Number(query.resourceType), query.startRevision, query.endRevision);
+    return this.readChangesets(resourceId, query, { cookie });
   }
 
   @Get('shares/:shareId/resources/:resourceId/changesets')
   async getShareChangesetList(
     @Param('shareId') shareId: string,
     @Param('resourceId') resourceId: string,
-    @Query() query: { sourceId: string; resourceType: ResourceType; startRevision: number; endRevision: number },
+    @Query() query: ChangesetQuery,
   ): Promise<ChangesetView[]> {
-    if (query.endRevision - query.startRevision > 100) {
+    await this.nodeShareSettingService.checkNodeHasOpenShare(shareId, resourceId);
+    return this.readChangesets(resourceId, query, {}, shareId);
+  }
+
+  private async readChangesets(
+    resourceId: string, query: ChangesetQuery, auth: IAuthHeader, shareId?: string,
+  ): Promise<ChangesetView[]> {
+    const resourceType = Number(query.resourceType);
+    const start = Number(query.startRevision);
+    const end = Number(query.endRevision);
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end <= start || end - start > 100 ||
+      !Number.isInteger(resourceType) || ResourceType[resourceType] == null ||
+      (resourceType === ResourceType.Datasheet) !== resourceId.startsWith(ResourceIdPrefix.Datasheet)) {
       throw new ServerException(PermissionException.OPERATION_DENIED);
     }
-    await this.nodeShareSettingService.checkNodeHasOpenShare(shareId, query.sourceId || resourceId);
-    await this.resourceService.checkResourceEntry(resourceId, query.resourceType, query.sourceId);
-    // Share limit can only load the most recent 100 versions
-    const maxRevision = await this.changesetService.getMaxRevision(resourceId, query.resourceType);
-    if (maxRevision! - query.startRevision >= 100) {
-      throw new ServerException(PermissionException.OPERATION_DENIED);
+
+    // A link is an entry constraint, never a grant to read the linked resource's history.
+    const permission = await this.nodePermissionService.getNodePermission(resourceId, auth, {
+      main: true, internal: !shareId, shareId,
+    });
+    if (!permission?.readable) {
+      throw new ServerException(PermissionException.ACCESS_DENIED);
     }
-    return await this.changesetService.getChangesetList(resourceId, Number(query.resourceType), query.startRevision, query.endRevision);
+    if (query.sourceId && query.sourceId !== resourceId) {
+      if (shareId) {
+        await this.nodeShareSettingService.checkNodeHasOpenShare(shareId, query.sourceId);
+      } else {
+        await this.nodeService.checkNodePermission(query.sourceId, auth);
+      }
+    }
+    await this.resourceService.checkResourceEntry(resourceId, resourceType, query.sourceId);
+    if (shareId) {
+      const maxRevision = await this.changesetService.getMaxRevision(resourceId, resourceType);
+      if (maxRevision == null || !Number.isSafeInteger(maxRevision) || maxRevision - start >= 100 || end > maxRevision + 1) {
+        throw new ServerException(PermissionException.OPERATION_DENIED);
+      }
+    }
+
+    if (resourceType !== ResourceType.Datasheet) {
+      return this.changesetService.getChangesetList(resourceId, resourceType, start, end);
+    }
+    // Include read-only fields, but never infer access to a removed field from a missing permission entry.
+    const fieldMap = await this.datasheetMetaService.getFieldMapByDstId(resourceId);
+    const readable = new Set(Object.keys(fieldMap));
+    for (const [id, info] of Object.entries(permission.fieldPermissionMap ?? {})) {
+      if (!info?.permission?.readable) {
+        readable.delete(id);
+      }
+    }
+    if (!readable.size) {
+      throw new ServerException(PermissionException.ACCESS_DENIED);
+    }
+    const changesets = await this.changesetService.getChangesetList(resourceId, resourceType, start, end);
+    // Keep every revision, including ones whose actions are all hidden, for reconnect replay.
+    return changesets.map(change => ({ ...change, operations: filterChangesetFields(change.operations, readable) }));
   }
 
   @Get('resources/:resourceId/foreignDatasheets/:foreignDatasheetId/dataPack')

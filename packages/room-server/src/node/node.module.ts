@@ -29,6 +29,7 @@ import { NodeRepository } from './repositories/node.repository';
 import { NodeShareSettingRepository } from './repositories/node.share.setting.repository';
 import { NodeDescriptionService } from './services/node.description.service';
 import { NodePermissionService } from './services/node.permission.service';
+import { NodeAccessService } from './services/node.access.service';
 import { NodeService } from './services/node.service';
 import { NodeShareSettingService } from './services/node.share.setting.service';
 import { IsNodeExistConstraint } from './validations/validation.constraint';
@@ -55,6 +56,7 @@ import { IsNodeExistConstraint } from './validations/validation.constraint';
   controllers: [],
   providers: [
     NodeService,
+    NodeAccessService,
     NodePermissionService, 
     NodeShareSettingService, 
     NodeDescriptionService, 
@@ -62,6 +64,7 @@ import { IsNodeExistConstraint } from './validations/validation.constraint';
   ],
   exports: [
     NodeService, 
+    NodeAccessService,
     NodePermissionService, 
     NodeShareSettingService, 
     NodeDescriptionService, 

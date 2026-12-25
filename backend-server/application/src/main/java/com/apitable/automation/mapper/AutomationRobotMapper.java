@@ -114,6 +114,16 @@ public interface AutomationRobotMapper extends BaseMapper<AutomationRobotEntity>
     Integer selectCountByRobotId(@Param("robotId") String robotId);
 
     /**
+     * query count by robot id and resource id.
+     *
+     * @param robotId    robot id
+     * @param resourceId resource id the robot belongs to
+     * @return Integer
+     */
+    Integer selectCountByRobotIdAndResourceId(@Param("robotId") String robotId,
+                                              @Param("resourceId") String resourceId);
+
+    /**
      * update robot info.
      *
      * @param robotId   robot id

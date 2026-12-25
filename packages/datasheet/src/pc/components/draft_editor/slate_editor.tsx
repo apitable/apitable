@@ -25,7 +25,7 @@ import ReactDOM from 'react-dom';
 import { createEditor, Descendant, Editor, Node, Range, Text, Transforms } from 'slate';
 import { HistoryEditor, withHistory } from 'slate-history';
 import { Editable, ReactEditor, Slate, useFocused, useSelected, withReact } from 'slate-react';
-import { Api, DatasheetApi, StoreActions, Strings, t, ConfigConstant } from '@apitable/core';
+import { Api, DatasheetApi, Selectors, StoreActions, Strings, t, ConfigConstant } from '@apitable/core';
 import { LoadingOutlined } from '@apitable/icons';
 import { expandUnitModal, SelectUnitSource } from 'pc/components/catalog/permission_settings/permission/select_unit_modal';
 import { getNodeIcon } from 'pc/components/catalog/tree/node_icon';
@@ -130,7 +130,7 @@ const SlateEditor = (props: any, ref: React.Ref<unknown>) => {
         (v as any).forEach((userId: string) => {
           const unit = find(values(unitMap), { userId });
           if (!unit) {
-            DatasheetApi.fetchUserList(datasheetId, [userId]).then((res) => {
+            DatasheetApi.fetchUserList(datasheetId, [userId], Selectors.getNodeAccessParams(store.getState())).then((res) => {
               const {
                 data: { data: resData, success },
               } = res as any;

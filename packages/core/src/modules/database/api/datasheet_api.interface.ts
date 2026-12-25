@@ -104,6 +104,10 @@ export interface IGetTreeSelectSnapshotReq {
   datasheetId: string;
   fieldId: string;
   linkedFieldIds: string[];
+  /** share id or embed link id of the page */
+  shareId?: string;
+  /** node shown by the page, when the datasheet is linked from it */
+  sourceId?: string;
 }
 
 export interface IGetTreeSelectSnapshotRes {

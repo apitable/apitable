@@ -95,6 +95,13 @@ services:
     image: ${IMAGE_REGISTRY}/${IMAGE_GATEWAY}
     pull_policy: ${IMAGE_PULL_POLICY:-if_not_present}
     restart: always
+    volumes:
+      - type: bind
+        source: ./gateway/conf.d/server/backend-server.conf
+        target: /etc/nginx/conf.d/server/backend-server.conf
+        read_only: true
+        bind:
+          create_host_path: false
     ports:
       - ${NGINX_HTTP_PORT:-80}:80
       - ${NGINX_HTTPS_PORT:-443}:443

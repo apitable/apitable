@@ -84,8 +84,6 @@ const apiInstance = new .InternalServiceDataTableFieldPermissionInterfaceApi(con
 let body:.InternalServiceDataTableFieldPermissionInterfaceApiGetFieldPermissionRequest = {
   // string | node id
   nodeId: "dstCgcfixAKyeeNsaP",
-  // string | user id
-  userId: "123",
   // string | share id (optional)
   shareId: "shrFPXT8qnyFJglX6elJi",
 };
@@ -101,7 +99,6 @@ apiInstance.getFieldPermission(body).then((data:any) => {
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **nodeId** | [**string**] | node id | defaults to undefined
- **userId** | [**string**] | user id | defaults to undefined
  **shareId** | [**string**] | share id | (optional) defaults to undefined
 
 
@@ -146,7 +143,6 @@ let body:.InternalServiceDataTableFieldPermissionInterfaceApiGetMultiFieldPermis
   internalPermissionRo: {
     nodeIds: ["fomtujwf5eSWKiMaVw","dstbw4CZFURbchgP17"],
     shareId: "shr8T8vAfehg3yj3McmDG",
-    userId: "usrddddd",
   },
 };
 

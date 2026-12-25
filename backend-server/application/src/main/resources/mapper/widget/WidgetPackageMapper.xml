@@ -22,10 +22,12 @@
 
     <select id="selectByPackageIdsIncludeDelete" resultType="com.apitable.widget.dto.WidgetPackageDTO">
         SELECT vwp.id, vwp.package_id,
-        IF(JSON_CONTAINS_PATH(vwp.i18n_name, 'one', '$."${language}"'), vwp.i18n_name ->> '$."${language}"',
+        IF(JSON_CONTAINS_PATH(vwp.i18n_name, 'one', CONCAT('$."', #{language}, '"')),
+        JSON_UNQUOTE(JSON_EXTRACT(vwp.i18n_name, CONCAT('$."', #{language}, '"'))),
         vwp.i18n_name ->> '$."en-US"') AS name,
-        IF(JSON_CONTAINS_PATH(vwp.i18n_description, 'one', '$."${language}"'), vwp.i18n_description ->>
-        '$."${language}"', vwp.i18n_description ->> '$."en-US"') AS description,
+        IF(JSON_CONTAINS_PATH(vwp.i18n_description, 'one', CONCAT('$."', #{language}, '"')),
+        JSON_UNQUOTE(JSON_EXTRACT(vwp.i18n_description, CONCAT('$."', #{language}, '"'))),
+        vwp.i18n_description ->> '$."en-US"') AS description,
         vwp.icon, vwp.cover, vwp.status,
         vwp.installed_num,
         vwp.status,
@@ -104,12 +106,14 @@
     <select id="selectWidgetPackageInfoByPackageIdOrSpaceId"
             resultType="com.apitable.widget.vo.WidgetPackageInfoVo">
         SELECT vwp.package_id,
-        IF(JSON_CONTAINS_PATH(vwp.i18n_name, 'one', '$."${language}"'), vwp.i18n_name ->> '$."${language}"',
+        IF(JSON_CONTAINS_PATH(vwp.i18n_name, 'one', CONCAT('$."', #{language}, '"')),
+        JSON_UNQUOTE(JSON_EXTRACT(vwp.i18n_name, CONCAT('$."', #{language}, '"'))),
         vwp.i18n_name ->> '$."en-US"') AS name,
         vwp.icon,
         vwp.cover,
-        IF(JSON_CONTAINS_PATH(vwp.i18n_description, 'one', '$."${language}"'), vwp.i18n_description ->>
-        '$."${language}"', vwp.i18n_description ->> '$."en-US"') AS description,
+        IF(JSON_CONTAINS_PATH(vwp.i18n_description, 'one', CONCAT('$."', #{language}, '"')),
+        JSON_UNQUOTE(JSON_EXTRACT(vwp.i18n_description, CONCAT('$."', #{language}, '"'))),
+        vwp.i18n_description ->> '$."en-US"') AS description,
         vwp.status,
         vwpr.version,
         vwp.author_name,
@@ -148,12 +152,14 @@
 
     <select id="selectWidgetTemplatePackageList" resultMap="widgetTemplatePackageInfoResultMap">
         SELECT vwp.package_id AS widgetPackageId,
-        IF(JSON_CONTAINS_PATH(vwp.i18n_name, 'one', '$."${language}"'), vwp.i18n_name ->> '$."${language}"',
+        IF(JSON_CONTAINS_PATH(vwp.i18n_name, 'one', CONCAT('$."', #{language}, '"')),
+        JSON_UNQUOTE(JSON_EXTRACT(vwp.i18n_name, CONCAT('$."', #{language}, '"'))),
         vwp.i18n_name ->> '$."en-US"') AS name,
         vwp.icon,
         vwp.cover,
-        IF(JSON_CONTAINS_PATH(vwp.i18n_description, 'one', '$."${language}"'), vwp.i18n_description ->>
-        '$."${language}"', vwp.i18n_description ->> '$."en-US"') AS description,
+        IF(JSON_CONTAINS_PATH(vwp.i18n_description, 'one', CONCAT('$."', #{language}, '"')),
+        JSON_UNQUOTE(JSON_EXTRACT(vwp.i18n_description, CONCAT('$."', #{language}, '"'))),
+        vwp.i18n_description ->> '$."en-US"') AS description,
         vwpr.version,
         vwpr.release_code_bundle,
         vwpr.source_code_bundle,
@@ -194,12 +200,14 @@
 
     <select id="selectWidgetStoreList" resultMap="selectWidgetStoreListResultMap">
         SELECT vwp.package_id AS widgetPackageId,
-        IF(JSON_CONTAINS_PATH(vwp.i18n_name, 'one', '$."${storeListRo.language}"'), vwp.i18n_name ->>
-        '$."${storeListRo.language}"', vwp.i18n_name ->> '$."en-US"') AS name,
+        IF(JSON_CONTAINS_PATH(vwp.i18n_name, 'one', CONCAT('$."', #{storeListRo.language}, '"')),
+        JSON_UNQUOTE(JSON_EXTRACT(vwp.i18n_name, CONCAT('$."', #{storeListRo.language}, '"'))),
+        vwp.i18n_name ->> '$."en-US"') AS name,
         vwp.icon,
         vwp.cover,
-        IF(JSON_CONTAINS_PATH(vwp.i18n_description, 'one', '$."${storeListRo.language}"'), vwp.i18n_description ->>
-        '$."${storeListRo.language}"', vwp.i18n_description ->> '$."en-US"') AS description,
+        IF(JSON_CONTAINS_PATH(vwp.i18n_description, 'one', CONCAT('$."', #{storeListRo.language}, '"')),
+        JSON_UNQUOTE(JSON_EXTRACT(vwp.i18n_description, CONCAT('$."', #{storeListRo.language}, '"'))),
+        vwp.i18n_description ->> '$."en-US"') AS description,
         vwpr.version,
         vwp.status,
         vwp.author_name,

@@ -1,4 +1,4 @@
-FROM openresty/openresty:1.21.4.1-4-buster-fat
+FROM openresty/openresty:1.31.9.1-bookworm-fat
 
 ARG SEMVER_FULL
 ENV SEMVER_FULL=${SEMVER_FULL}
